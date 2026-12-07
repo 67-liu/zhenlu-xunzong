@@ -39,6 +39,12 @@ export const MODE_SETTINGS = {
   }
 };
 
+export function limitToSea(x, y, point = {}) {
+  point.x = Math.max(80, Math.min(1720, x));
+  point.y = Math.max(80, Math.min(2020, y));
+  return point;
+}
+
 export function updateShipPhysics(game) {
   const { ship, keys, engineMode, tide, worldMap } = game;
   const cfg = MODE_SETTINGS[engineMode] || MODE_SETTINGS[ENGINE_MODES.CRUISE];
@@ -82,7 +88,8 @@ export function updateShipPhysics(game) {
     const dist = Math.hypot(dx, dy);
     if (dist < 42 || thrustPower !== 0 || keys['KeyA'] || keys['KeyD'] || keys['ArrowLeft'] || keys['ArrowRight']) {
       if (dist < 42) {
-        game.log(`【抵达水域】已驶近【${game.eraCtrl.isAncient ? ship.autopilotTarget.ancientName : ship.autopilotTarget.modernName}】，可望水辨色探查。`);
+        const targetName = game.eraCtrl.isAncient ? ship.autopilotTarget.ancientName : ship.autopilotTarget.modernName;
+        game.log(ship.autopilotTarget.waypoint ? '【抵达水域】已抵达所标航点。' : `【抵达水域】已驶近【${targetName}】，可望水辨色探查。`);
       }
       ship.autopilotTarget = null;
     } else {
@@ -147,12 +154,7 @@ export function updateShipPhysics(game) {
   }
 
   // 更新位移
-  ship.x += ship.vx;
-  ship.y += ship.vy;
-
-  // 海图软边界约束（以南海 0~1800 x 0~2100 为界）
-  ship.x = Math.max(80, Math.min(1720, ship.x));
-  ship.y = Math.max(80, Math.min(2020, ship.y));
+  limitToSea(ship.x + ship.vx, ship.y + ship.vy, ship);
 
   // 记录航速与尾迹
   ship.speedKnots = +(currentSpeed * 2.2).toFixed(1);
@@ -161,15 +163,13 @@ export function updateShipPhysics(game) {
       x: ship.x,
       y: ship.y,
       angle: ship.angle,
-      alpha: 1.0,
-      radius: 4 + currentSpeed * 1.5
+      alpha: 1.0
     });
     if (ship.wake.length > 50) ship.wake.shift();
   }
 
   // 衰减尾迹
   for (let i = 0; i < ship.wake.length; i++) {
-    ship.wake[i].alpha *= 0.95;
-    ship.wake[i].radius += 0.25;
+    ship.wake[i].alpha *= 0.981;
   }
 }

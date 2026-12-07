@@ -186,11 +186,14 @@ export const SOUTH_SEA_NODES = [
 
 export class WorldMap {
   constructor() {
-    this.nodes = SOUTH_SEA_NODES;
+    this.nodes = SOUTH_SEA_NODES.map(node => ({ ...node }));
     this.trails = []; // 已走航迹点 {x, y, era}
     this.plannedRoutes = []; // 规划针路连接段 [{from, to, needle, geng}]
-    this.discoveredCount = 1;
     this.initRoutes();
+  }
+
+  get discoveredCount() {
+    return this.nodes.filter(node => node.discovered).length;
   }
 
   initRoutes() {

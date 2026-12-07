@@ -9,64 +9,64 @@ export const ERA_MODERN = 'modern';
 export const ERA_DICT = {
   ancient: {
     appTitle: '针路寻踪',
-    appSubtitle: '更路簿·琼崖更夫手抄本',
-    modeLabel: '更路舆图·水色罗经',
+    appSubtitle: '《更路簿》里的古法海洋观测仪',
+    modeLabel: '航海图志  /  NAUTICAL ATLAS',
     labelFuel: '粮饷淡水',
     labelHull: '船体水密',
-    labelTide: '朔望潮位',
-    logTitle: '更夫日志 · 更路簿',
+    labelTide: '推步潮候',
+    logTitle: '航海日志',
     reportTitle: '南海巡海纪功碑',
     scoreUnit: '更路考订绩点',
-    targetTelemetry: '二十四山针位校核',
+    targetTelemetry: '巡航目标',
     lblTargetType: '水色礁相',
-    lblTargetHazard: '水文凶险',
+    lblTargetHazard: '水文险情',
     lblTargetValue: '海珍物产',
     lblTargetCost: '水程更数',
-    scanningDesc: '望水辨色·投铅测托中',
-    calibrateBtn: '在水色共振峰投铅锁定',
+    scanningDesc: '水色反射光谱',
+    calibrateBtn: '投铅锁定金带',
     autopilotBtn: '顺风放舟',
     scanBtn: '望水辨色',
     mapBtn: '全域更图',
     probeBtn: '撒浮子探流',
-    engineLabel: '风帆双橹工况',
+    engineLabel: '风帆工况',
     modeCruise: '顺风巡航',
     modeOverdrive: '满帆急进',
     modeScience: '慢橹测托',
-    blessingsLabel: '舟楫法器与妈祖信物',
-    recordClassPrefix: '【更路古簿考释】',
-    acquisitionReady: '水色清朗·可投铅',
-    acquisitionFar: '相隔尚远·宜循针而行',
+    blessingsLabel: '随船器具',
+    recordClassPrefix: '更路簿 · 发现档案',
+    acquisitionReady: '本站可投铅',
+    acquisitionFar: '循针接近目标',
     shipName: '琼海潭门双桅福船'
   },
   modern: {
     appTitle: '针路寻踪 · 遥感甲板',
-    appSubtitle: '南海多波束高光谱科考终端',
-    modeLabel: 'HYPERSPECTRAL · 遥感图层',
+    appSubtitle: '南海光学遥感与水深反演',
+    modeLabel: '电子海图  /  ECDIS',
     labelFuel: '混动续航',
     labelHull: '舰体结构',
-    labelTide: '天文潮位高程',
-    logTitle: '科考遥测数据流 (TELEMETRY)',
+    labelTide: '潮位预报',
+    logTitle: '遥测日志',
     reportTitle: '南海综合科考航次报告',
     scoreUnit: '科研勘测积分',
-    targetTelemetry: '多波束目标遥测锁定',
-    lblTargetType: '海底地貌分类',
-    lblTargetHazard: '航行水动力风险',
-    lblTargetValue: '科考采样价值',
-    lblTargetCost: '预计航程能耗',
-    scanningDesc: '多波束声呐与高光谱反演中',
-    calibrateBtn: '在信噪比峰值锁定采样',
+    targetTelemetry: '目标站点',
+    lblTargetType: '海底地貌',
+    lblTargetHazard: '水动力风险',
+    lblTargetValue: '科考样本',
+    lblTargetCost: '预计航程',
+    scanningDesc: '声呐信噪比',
+    calibrateBtn: '锁定金带回波',
     autopilotBtn: '自动驾驶导航',
     scanBtn: '高光谱扫描',
     mapBtn: '卫星海图',
     probeBtn: '投放无人浮标',
-    engineLabel: '推进系统工况',
+    engineLabel: '推进工况',
     modeCruise: '经济巡航',
     modeOverdrive: '全速推进',
     modeScience: '精细测绘',
-    blessingsLabel: '搭载载荷与科考模块',
-    recordClassPrefix: '【多波束遥感档案】',
-    acquisitionReady: '进入声呐测绘包络线',
-    acquisitionFar: '超出高分辨率测绘半径',
+    blessingsLabel: '科考载荷',
+    recordClassPrefix: '海洋科考 · 站点档案',
+    acquisitionReady: '本站可采样',
+    acquisitionFar: '驶近目标站点',
     shipName: '南海综合海洋科考艇'
   }
 };
@@ -79,9 +79,8 @@ export class EraController {
     this.transition = {
       active: false,
       progress: 1,
-      duration: 0.72, // 秒
-      originX: 0.5,   // 屏幕归一化或像素坐标，渲染时由船只位置实时锚定
-      originY: 0.5,
+      duration: 0.5,
+      direction: 1,
       fromEra: ERA_ANCIENT,
       toEra: ERA_ANCIENT
     };
@@ -95,29 +94,34 @@ export class EraController {
     return ERA_DICT[this.current];
   }
 
-  toggle(game, screenX, screenY) {
+  toggle(game) {
     const next = this.current === ERA_ANCIENT ? ERA_MODERN : ERA_ANCIENT;
-    this.setEra(next, game, screenX, screenY);
+    this.setEra(next, game);
   }
 
-  setEra(nextEra, game, screenX, screenY) {
-    if (nextEra === this.current && !this.transition.active) return;
+  setEra(nextEra, game) {
+    if (nextEra === this.current) return;
     this.previous = this.current;
     this.current = nextEra;
 
     document.documentElement.setAttribute('data-era', nextEra);
     document.body.setAttribute('data-era', nextEra);
 
-    this.transition.active = true;
-    this.transition.progress = 0;
-    this.transition.fromEra = this.previous;
-    this.transition.toEra = nextEra;
-    this.transition.originX = screenX != null ? screenX : window.innerWidth * 0.5;
-    this.transition.originY = screenY != null ? screenY : window.innerHeight * 0.5;
+    const t = this.transition;
+    if (t.active) {
+      t.direction = nextEra === t.toEra ? 1 : -1;
+    } else {
+      t.progress = 0;
+      t.direction = 1;
+      t.fromEra = this.previous;
+      t.toEra = nextEra;
+    }
+    t.active = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!t.active) t.progress = 1;
 
     if (game) {
       game.hudDirty = true;
-      game.repaint = true;
+      game.renderer.needsDraw = true;
       if (game.audio) {
         game.audio.playEraSwitch(nextEra === ERA_MODERN);
       }
@@ -130,10 +134,11 @@ export class EraController {
 
   step(dt) {
     if (!this.transition.active) return false;
-    this.transition.progress += dt / this.transition.duration;
-    if (this.transition.progress >= 1) {
-      this.transition.progress = 1;
-      this.transition.active = false;
+    const t = this.transition;
+    t.progress += t.direction * dt / t.duration;
+    if (t.progress >= 1 - 1e-9 || t.progress <= 0) {
+      t.progress = t.direction > 0 ? 1 : 0;
+      t.active = false;
     }
     return true;
   }

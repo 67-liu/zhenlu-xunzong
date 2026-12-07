@@ -6,11 +6,7 @@
  * 3. 虚拟操舵摇杆、折叠详情抽屉、日志开关与首次触摸自动唤醒 Web Audio
  */
 
-export const touchBridge =
-  'ontouchstart' in window ||
-  navigator.maxTouchPoints > 0 ||
-  matchMedia('(hover:none),(pointer:coarse)').matches ||
-  /MicroMessenger|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const coarsePointer = matchMedia('(pointer: coarse)');
 
 export const isPortraitRotated = () =>
   document.documentElement.classList.contains('portrait-rotated');
@@ -62,8 +58,8 @@ export function getDeckElementBox(el) {
 
 export function prepareMobileScreen() {
   const root = document.documentElement;
-  root.classList.toggle('touch', touchBridge);
-
+  const switcher = document.getElementById('touch-mode');
+  let manual = null;
   const viewport = window.visualViewport;
   const fit = () => {
     if (viewport && Math.abs((viewport.scale || 1) - 1) > 0.02) return;
@@ -74,8 +70,12 @@ export function prepareMobileScreen() {
     root.style.setProperty('--view-w', `${vw}px`);
     root.style.setProperty('--view-h', `${vh}px`);
 
-    const rotateDeck = touchBridge && vh > vw;
+    const touch = manual === null ? coarsePointer.matches : manual;
+    switcher.setAttribute('aria-pressed', String(touch));
+    root.classList.toggle('touch', touch);
+    const rotateDeck = (coarsePointer.matches || touch) && vh > vw;
     root.classList.toggle('portrait-rotated', rotateDeck);
+    root.classList.toggle('compact', (rotateDeck ? vw : vh) < 590 && (rotateDeck ? vh : vw) < 1150);
     if (rotateDeck) {
       root.style.setProperty('--deck-w', `${vh}px`);
       root.style.setProperty('--deck-h', `${vw}px`);
@@ -102,6 +102,15 @@ export function prepareMobileScreen() {
     };
   }
 
+  switcher.onclick = () => {
+    manual = !root.classList.contains('touch');
+    fit();
+    window.dispatchEvent(new Event('touchmodechange'));
+    window.dispatchEvent(new Event('resize'));
+  };
+  const pointerChanged = () => { manual = null; fit(); window.dispatchEvent(new Event('touchmodechange')); };
+  if (coarsePointer.addEventListener) coarsePointer.addEventListener('change', pointerChanged);
+  else coarsePointer.addListener(pointerChanged);
   fit();
   window.addEventListener('resize', fit);
   window.addEventListener('pageshow', fit);
@@ -135,8 +144,6 @@ export function bindTouchBridge(game) {
     deckToggle.textContent = '展开舱面详情';
   }
 
-  if (!touchBridge) return;
-
   // 首次触摸自动解锁 Web Audio 上下文（微信 iOS 必须由用户手势触发 resume）
   const unlockAudioOnce = () => {
     if (game.audio) game.audio.unlockOnGesture();
@@ -162,7 +169,9 @@ export function bindTouchBridge(game) {
   };
 
   const free = () =>
-    game.running && !game.hud.cardOpen && !game.hud.harborOpen && !game.hud.mapOpen;
+    game.running && !game.hud.overlayOpen;
+  window.addEventListener('touchmodechange', clear);
+  window.addEventListener('blur', clear);
 
   const steerAt = (clientX, clientY) => {
     if (!free() || !stick || !knob) return clear();
@@ -238,11 +247,15 @@ export function bindTouchBridge(game) {
   // 辅助按键绑定
   if (boost) {
     boost.onpointerdown = e => {
+      if (!free()) return;
       e.preventDefault();
+      if (boost.setPointerCapture) {
+        try { boost.setPointerCapture(e.pointerId); } catch {}
+      }
       game.keys.Boost = true;
       boost.setAttribute('aria-pressed', 'true');
     };
-    boost.onpointerup = boost.onpointercancel = () => {
+    boost.onpointerup = boost.onpointercancel = boost.onlostpointercapture = () => {
       game.keys.Boost = false;
       boost.setAttribute('aria-pressed', 'false');
     };
@@ -251,21 +264,19 @@ export function bindTouchBridge(game) {
   const tScan = by('t-scan');
   if (tScan) {
     tScan.onclick = () => {
-      if (game.scanner.scanning) game.scanner.calibrate(game);
-      else game.scanner.start(game);
+      if (free()) by('btn-scan').click();
     };
   }
 
   const tProbe = by('t-probe');
   if (tProbe) {
-    tProbe.onclick = () => game.buoyMgr.deploy(game);
+    tProbe.onclick = () => { if (free()) by('btn-probe').click(); };
   }
 
   const tEra = by('t-era');
   if (tEra) {
     tEra.onclick = () => {
-      const shipScreen = game.renderer.worldToScreen(game.ship.x, game.ship.y);
-      game.eraCtrl.toggle(game, shipScreen.x, shipScreen.y);
+      if (free()) by('btn-era-toggle').click();
     };
   }
 

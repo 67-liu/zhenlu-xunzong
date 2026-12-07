@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium, webkit } = require('G:/make fun/promo-shots/node_modules/playwright-core');
+const { chromium, webkit } = require(require.resolve('playwright-core', {
+  paths: [__dirname, path.resolve(__dirname, '../../promo-shots')]
+}));
 
 const entry = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 const portrait = { width: 390, height: 844 };
@@ -16,7 +18,8 @@ async function testWeChatHandset(engine, agent) {
       deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
-      userAgent: agent
+      userAgent: agent,
+      offline: true
     });
     const page = await context.newPage();
     const errors = [];
@@ -80,6 +83,17 @@ async function testWeChatHandset(engine, agent) {
     // 4. 验证全景海图弹窗在旋转容器内正常打开与选点合卷
     await tapPhysical('#btn-starmap');
     await page.waitForFunction(() => window.ZhenluXunzong.game.hud.mapOpen === true);
+    const chartTap = await page.evaluate(() => {
+      const c = document.getElementById('map-fullscreen-canvas');
+      const box = c.getBoundingClientRect();
+      const station = window.ZhenluXunzong.game.hud._fullMapHits[5];
+      return [box.right - station.y / c.height * box.width, box.top + station.x / c.width * box.height];
+    });
+    await page.touchscreen.tap(...chartTap);
+    await page.waitForFunction(() => !window.ZhenluXunzong.game.hud.mapOpen);
+    assert.equal(await page.locator('#target-id').innerText(), '[NM-06]');
+    await tapPhysical('#btn-starmap');
+    await page.waitForFunction(() => window.ZhenluXunzong.game.hud.mapOpen);
     await tapPhysical('#route-target-list li:nth-child(4)');
     await page.waitForFunction(() => window.ZhenluXunzong.game.hud.mapOpen === false);
     const targetCode = await page.evaluate(() => document.getElementById('target-id').textContent);
@@ -91,8 +105,29 @@ async function testWeChatHandset(engine, agent) {
     await tapPhysical('#btn-era-toggle');
     await page.waitForFunction(() => document.documentElement.getAttribute('data-era') === 'ancient');
 
+    // 触屏观测、档案合卷及浮标必须只响应一次物理轻触。
+    await page.evaluate(() => {
+      const api = window.ZhenluXunzong;
+      for (let i = 0; i < 1600 && api.game.ship.autopilotTarget; i++) api.step();
+    });
+    await tapPhysical('#t-scan');
+    await page.locator('#scan-progress').waitFor();
+    await page.evaluate(() => {
+      const api = window.ZhenluXunzong;
+      for (let i = 0; i < 250 && api.game.scanner.scanning; i++) api.step();
+    });
+    await page.locator('#discovery-card').waitFor();
+    const beforeChoice = await page.evaluate(() => window.ZhenluXunzong.game.resources.score);
+    await page.locator('#choice-b').scrollIntoViewIfNeeded();
+    await tapPhysical('#choice-b');
+    await page.waitForFunction(() => !window.ZhenluXunzong.game.hud.cardOpen);
+    await tapPhysical('#t-probe');
+    await page.waitForFunction(() => window.ZhenluXunzong.game.buoys.length === 1);
+    assert.equal(await page.evaluate(() => window.ZhenluXunzong.game.resources.score), beforeChoice + 80 + 25);
+    assert.equal(await page.locator('#scan-progress').isVisible(), false);
+
     assert.deepEqual(errors, [], `Page errors detected: ${errors.join('; ')}`);
-    console.log(`[PASS] ${engine.name()} WeChat simulation: portrait-to-landscape, Retina canvas, rotated joystick, dual-era ripple & full-map tap OK.`);
+    console.log(`[PASS] ${engine.name()} offline WeChat simulation: rotation, Retina canvas, steering, dual-era scan, full map, archive choice and buoy tap.`);
   } finally {
     await browser.close();
   }

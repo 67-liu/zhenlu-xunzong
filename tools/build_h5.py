@@ -125,7 +125,7 @@ def main() -> None:
     with NamedTemporaryFile(dir=ROOT, delete=False) as temp:
         temp.write(page)
     os.replace(temp.name, ROOT / "index.html")
-    print(f"已生成《针路寻踪》离线单文件 index.html（内嵌 {asset_count} 项外部图像资源，总大小 {len(page):,} 字节）。")
+    print(f"Built index.html ({len(page):,} bytes, {asset_count} embedded image assets).")
 
 
 if __name__ == "__main__":

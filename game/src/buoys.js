@@ -30,6 +30,8 @@ export class BuoyManager {
 
     this.buoys.push(buoy);
     game.resources.addScore(25);
+    game.renderer.markWater(ship.x, ship.y);
+    game.flashNotice((isAncient ? '浮子入水' : '观测浮标已投放') + ' · 在海 ' + this.buoys.length + ' 枚 · 绩点 +25');
 
     if (game.audio) {
       game.audio.playSplash(isAncient);
