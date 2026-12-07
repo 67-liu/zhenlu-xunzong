@@ -1,4 +1,5 @@
 import { MOUNTAINS_24 } from './compass-tide.js';
+import { VESSEL_SCALE, SUN_SHADOW, woodenFootprint, vesselModel, blit } from './vessel-models.js';
 
 const TAU = Math.PI * 2;
 
@@ -38,9 +39,9 @@ function drawWake(ctx, ship, ancient) {
         nx = -Math.sin(p.angle),
         ny = Math.cos(p.angle);
       const width = (0.35 + 0.65 * Math.sin(t * Math.PI * 0.8)) * halfWidth;
-      const spread = side * (6 + (1 - t) * 19 + Math.sin(i * 0.62) * 0.8);
-      const x = p.x - Math.cos(p.angle) * 20 + nx * spread,
-        y = p.y - Math.sin(p.angle) * 20 + ny * spread;
+      const spread = side * (7.5 + (1 - t) * 19 + Math.sin(i * 0.62) * 0.8);
+      const x = p.x - Math.cos(p.angle) * (24 * VESSEL_SCALE) + nx * spread,
+        y = p.y - Math.sin(p.angle) * (24 * VESSEL_SCALE) + ny * spread;
       a.push({ x: x + nx * width, y: y + ny * width });
       b.push({ x: x - nx * width, y: y - ny * width });
     }
@@ -64,168 +65,197 @@ function drawWake(ctx, ship, ancient) {
   ctx.restore();
 }
 
-function hull(ctx, fill, stroke) {
-  ctx.beginPath();
-  ctx.moveTo(29, 0);
-  ctx.bezierCurveTo(19, -8, 7, -11, -16, -9);
-  ctx.lineTo(-24, -6);
-  ctx.quadraticCurveTo(-27, 0, -24, 6);
-  ctx.lineTo(-16, 9);
-  ctx.bezierCurveTo(5, 11, 21, 7, 29, 0);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-}
-
-function sail(ctx, x, span, billow) {
-  ctx.save();
-  ctx.translate(x, 0);
-  const silk = ctx.createLinearGradient(-3, 0, billow, 0);
-  silk.addColorStop(0, '#a88355');
-  silk.addColorStop(0.34, '#e8c993');
-  silk.addColorStop(0.72, '#fff0c8');
-  silk.addColorStop(1, '#cfad77');
-  ctx.fillStyle = silk;
-  ctx.strokeStyle = '#725539';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(-2, -span);
-  ctx.quadraticCurveTo(billow * 0.95, -span - 1, billow + 1, -span * 0.64);
-  ctx.quadraticCurveTo(billow + 4, 0, billow - 1, span * 0.8);
-  ctx.lineTo(-3, span);
-  ctx.quadraticCurveTo(0, 0, -2, -span);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  for (let j = 1; j < 5; j++) {
-    const y = -span + j * span * 0.4;
-    ctx.moveTo(-2, y);
-    ctx.quadraticCurveTo(billow * 0.55, y - 1, billow + 1, y * 0.82);
+const sailPlan = [
+  { x: -2.2, y: -0.6, size: 1.0, angle: -0.12, height: 7.5 },
+  { x: 11.4, y: 0.1, size: 0.73, angle: 0.11, height: 5.3 }
+];
+function sails(ctx, model, downX, downY, time, drive, shadow) {
+  for (let i = 0; i < sailPlan.length; i++) {
+    const sail = sailPlan[i];
+    const sway = Math.sin(time * 1.8 + i * 0.65) * (0.012 + drive * 0.072);
+    const offset = shadow ? sail.height : -2;
+    ctx.save();
+    ctx.translate(sail.x + downX * offset, sail.y + downY * offset);
+    ctx.rotate(sail.angle + sway);
+    ctx.scale(sail.size, sail.size * (shadow ? 0.87 : 1));
+    blit(ctx, shadow ? model.sailShadow : model.sail);
+    ctx.restore();
   }
-  ctx.stroke();
-  ctx.lineWidth = 1.4;
+}
+function sternFlag(ctx, dx, dy, time, drive) {
+  ctx.save();
+  ctx.translate(-21 - dx * 3, -1 - dy * 3);
+  const wave = Math.sin(time * (2.7 + drive * 2.5)) * (0.45 + 1.4 * drive);
+  ctx.strokeStyle = '#68472e';
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
-  ctx.moveTo(-2, -span - 1);
-  ctx.lineTo(-3, span + 1);
+  ctx.moveTo(0, 2);
+  ctx.lineTo(-1.4, -4.8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-1.4, -4.6);
+  ctx.bezierCurveTo(-4.5, -6.8 + wave, -6.6, -4.2 - wave, -9.7, -5.6 + wave);
+  ctx.lineTo(-7.1, -3.7 + wave);
+  ctx.lineTo(-8.2, -2.5 + wave);
+  ctx.quadraticCurveTo(-4.1, -3.3 - wave, -0.75, -1.9);
+  ctx.closePath();
+  ctx.fillStyle = '#b23324';
+  ctx.fill();
+  ctx.lineWidth = 0.3;
+  ctx.strokeStyle = '#d7a169';
   ctx.stroke();
   ctx.restore();
 }
 
-function sonarFan(ctx, t, active) {
-  const radius = active ? 106 : 70;
-  const beam = ctx.createRadialGradient(0, 0, 2, 0, 0, radius);
-  beam.addColorStop(0, 'rgba(125,239,220,.28)');
-  beam.addColorStop(1, 'rgba(107,223,219,.02)');
-  ctx.fillStyle = beam;
-  for (const sign of [-1, 1]) {
-    const mid = sign * Math.PI * 0.48,
-      half = 0.54;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, radius, mid - half, mid + half);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    for (let j = 0; j <= 8; j++) {
-      const a = mid - half + (j * half) / 4;
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+function surfaceWake(ctx, ancient, drive, forward, time) {
+  if (drive < 0.015) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (forward > 0) {
+    const opening = 5 + drive * 7,
+      length = 12 + drive * 24;
+    for (const side of [-1, 1]) {
+      const phase = (time * (0.85 + drive * 0.7) + (side + 1) * 0.11) % 1;
+      ctx.beginPath();
+      ctx.moveTo(29.1, side * 0.45);
+      ctx.bezierCurveTo(25, side * 4, 19.2, side * 7.3, 29 - length, side * (8 + opening));
+      ctx.bezierCurveTo(22, side * 9.2, 25.2, side * 4.1, 29.1, side * 0.45);
+      ctx.fillStyle = 'rgba(249,255,244,' + (0.25 + 0.62 * drive) + ')';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(22 - 10 * phase, side * (7 + 5 * phase));
+      ctx.quadraticCurveTo(
+        17 - 10 * phase,
+        side * (8.7 + 6 * phase),
+        13 - length * 0.5 - 7 * phase,
+        side * (10 + opening * 0.55 + phase * 5)
+      );
+      ctx.strokeStyle = 'rgba(241,254,245,' + drive * (1 - phase) * 0.78 + ')';
+      ctx.lineWidth = 0.78;
+      ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(129,231,220,.21)';
-    ctx.lineWidth = 0.65;
-    ctx.stroke();
-    const pulse = (t * 0.7) % 1;
-    ctx.beginPath();
-    ctx.arc(0, 0, 4 + (radius - 4) * pulse, mid - half, mid + half);
-    ctx.strokeStyle = 'rgba(156,248,229,' + (1 - pulse) * 0.7 + ')';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
   }
+  // Two braided propeller streams or a single, narrower rudder eddy start at the transom.
+  const streams = ancient ? 1 : 2;
+  for (let j = 0; j < streams; j++) {
+    const side = j ? 1 : -1,
+      y = ancient ? 0 : side * 3.6;
+    const length = (ancient ? 11 : 18) + 16 * drive;
+    const wash = ctx.createLinearGradient(-23, 0, -24 - length, 0);
+    wash.addColorStop(0, 'rgba(244,255,244,' + (0.24 + 0.42 * drive) + ')');
+    wash.addColorStop(1, 'rgba(202,246,232,0)');
+    ctx.fillStyle = wash;
+    ctx.globalAlpha = 0.24;
+    ctx.beginPath();
+    ctx.moveTo(-23.8, y - 0.5);
+    ctx.quadraticCurveTo(-28, y - 1.8, -24.2 - length, y - 3.2 + side * 2);
+    ctx.quadraticCurveTo(-32, y + 2, -23.8, y + 0.5);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = wash;
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 18; i++) {
+        const u = i / 18,
+          x = -24.2 - u * length;
+        const curl = Math.sin(u * 13 - time * (4 + drive * 3) + k * Math.PI) * (0.44 + u * 2.0);
+        const yy = y + side * u * (ancient ? 0 : 2.3) + curl;
+        if (i && (i + k * 3 + j) % 8 !== 5) ctx.lineTo(x, yy);
+        else ctx.moveTo(x, yy);
+      }
+      ctx.lineWidth = k ? 0.44 : 0.82;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function sonarFan(ctx, time, scanning, drive) {
+  if (!scanning && drive < 0.55) return;
+  ctx.save();
+  // The forward wash is cast from the bow; the survey swaths originate at the keel transducer.
+  ctx.translate(20, 0);
+  const range = 20 + 27 * (scanning ? 1 : drive);
+  const light = ctx.createRadialGradient(0, 0, 2, 0, 0, range);
+  light.addColorStop(0, 'rgba(176,255,237,.26)');
+  light.addColorStop(1, 'rgba(113,234,231,0)');
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, range, -0.41, 0.41);
+  ctx.fill();
+  if (scanning) {
+    ctx.translate(-18.5, 0);
+    const radius = 82,
+      pulse = (time * 0.77) % 1;
+    const beam = ctx.createRadialGradient(0, 0, 2, 0, 0, radius);
+    beam.addColorStop(0, 'rgba(124,246,223,.24)');
+    beam.addColorStop(1, 'rgba(109,224,225,.026)');
+    for (const side of [-1, 1]) {
+      const mid = side * 1.48,
+        half = 0.49;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, radius, mid - half, mid + half);
+      ctx.closePath();
+      ctx.fillStyle = beam;
+      ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const a = mid - half + (half * i) / 4;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(radius * Math.cos(a), radius * Math.sin(a));
+      }
+      ctx.strokeStyle = 'rgba(143,239,228,.20)';
+      ctx.lineWidth = 0.48;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 3 + (radius - 3) * pulse, mid - half, mid + half);
+      ctx.strokeStyle = 'rgba(175,252,235,' + (1 - pulse) * 0.61 + ')';
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 export function drawVessel(ctx, ship, ancient, time, scanning) {
   drawWake(ctx, ship, ancient);
+  const cos = Math.cos(ship.angle),
+    sin = Math.sin(ship.angle);
+  // Inverse rotation leaves offset and lighting fixed in chart space at every heading.
+  const dx = SUN_SHADOW.x * cos + SUN_SHADOW.y * sin,
+    dy = SUN_SHADOW.y * cos - SUN_SHADOW.x * sin;
+  const drive = Math.max(0, Math.min(1, (ship.speedKnots - 0.6) / 10.5));
+  const model = vesselModel(ancient, ship.angle);
   ctx.save();
   ctx.translate(ship.x, ship.y);
+  ctx.scale(VESSEL_SCALE, VESSEL_SCALE);
   ctx.rotate(ship.angle);
+  if (!ancient) sonarFan(ctx, time, scanning, drive);
+  surfaceWake(ctx, ancient, drive, ship.vx * cos + ship.vy * sin, time);
+  ctx.save();
+  ctx.translate(dx * 4.1, dy * 4.1);
+  ctx.globalAlpha = ancient ? 0.36 : 0.54;
+  blit(ctx, model.hullShadow);
+  ctx.restore();
   if (ancient) {
-    hull(ctx, '#794a31', '#4a382d');
     ctx.save();
-    ctx.scale(0.89, 0.76);
-    hull(ctx, '#b88a58', '#d1b07b');
+    ctx.globalAlpha = 0.21;
+    sails(ctx, model, dx, dy, time, drive, true);
     ctx.restore();
-    ctx.strokeStyle = '#835c3c';
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    for (let y = -4; y <= 4; y += 2) {
-      ctx.moveTo(-19, y);
-      ctx.lineTo(14 - Math.abs(y), y);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#624433';
-    ctx.fillRect(-22, -5, 6, 10);
-    ctx.strokeStyle = '#e2c48b';
-    ctx.strokeRect(-22, -5, 6, 10);
-    ctx.beginPath();
-    ctx.moveTo(-22, -6);
-    ctx.lineTo(8, -12);
-    ctx.lineTo(27, 0);
-    ctx.lineTo(8, 12);
-    ctx.lineTo(-22, 6);
-    ctx.strokeStyle = '#69523b';
-    ctx.stroke();
-    sail(ctx, 5, 12, 5 + Math.sin(time * 1.8) * 0.7);
-    sail(ctx, -11, 15, 7 + Math.sin(time * 1.8 + 0.4));
-    ctx.beginPath();
-    ctx.moveTo(-20, -1);
-    ctx.lineTo(-30, -4 + Math.sin(time * 2.4));
-    ctx.lineTo(-26, 0);
-    ctx.lineTo(-20, 1);
-    ctx.fillStyle = '#a8382b';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(31, 0);
-    ctx.lineTo(19, -2.8);
-    ctx.lineTo(22, 0);
-    ctx.lineTo(19, 2.8);
-    ctx.closePath();
-    ctx.fillStyle = '#a8382b';
-    ctx.fill();
-    ctx.strokeStyle = '#f3d39c';
-    ctx.lineWidth = 0.85;
-    ctx.stroke();
-  } else {
-    sonarFan(ctx, time, scanning);
-    hull(ctx, '#a7c5c1', '#102c39');
+  }
+  blit(ctx, model.body);
+  if (ancient) {
     ctx.save();
-    ctx.scale(0.85, 0.74);
-    hull(ctx, '#33515c', '#a6d6c9');
+    // The second cast is clipped to the raised deck; the first remains on the water.
+    ctx.translate(-dx * 2.3, -dy * 2.3);
+    ctx.clip(woodenFootprint);
+    ctx.translate(dx * 2.3, dy * 2.3);
+    ctx.globalAlpha = 0.34;
+    sails(ctx, model, dx * 0.72, dy * 0.72, time, drive, true);
     ctx.restore();
-    ctx.fillStyle = '#adc6bc';
-    ctx.fillRect(-6, -6, 15, 12);
-    ctx.fillStyle = '#244954';
-    ctx.fillRect(5, -5, 3, 10);
-    ctx.fillStyle = '#487681';
-    ctx.fillRect(-4, -5, 6, 10);
-    ctx.fillStyle = '#c7dbcc';
-    ctx.fillRect(-15, -4, 6, 8);
-    ctx.strokeStyle = '#82b2a8';
-    ctx.lineWidth = 0.8;
-    ctx.strokeRect(-21, -5, 6, 10);
-    ctx.strokeStyle = '#daf4e8';
-    ctx.beginPath();
-    ctx.moveTo(-1, 0);
-    ctx.lineTo(-3, -8);
-    ctx.moveTo(-5, -7);
-    ctx.lineTo(0, -9);
-    ctx.stroke();
-    ctx.fillStyle = '#f89476';
-    ctx.fillRect(3, -8, 4, 1.7);
-    ctx.fillStyle = '#91f7c9';
-    ctx.fillRect(3, 6.5, 4, 1.7);
+    sails(ctx, model, dx, dy, time, drive, false);
+    sternFlag(ctx, dx, dy, time, drive);
   }
   ctx.restore();
 }

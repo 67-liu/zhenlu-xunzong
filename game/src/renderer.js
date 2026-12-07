@@ -2,6 +2,7 @@ import { radToNavDeg, resolveCompassNeedle, pxToGeng } from './compass-tide.js';
 import { getDeckElementBox } from './mobile-bridge.js';
 import { SeaChart, WATER_SIGNS, latitude, longitude, shortName } from './sea-chart.js';
 import { drawVessel } from './vessels.js';
+import { drawReefSignals, prepareReefPlates, reefCurrentTraces } from './reef-plates.js';
 
 const TAU = Math.PI * 2,
   clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -72,6 +73,14 @@ export class Renderer {
     this.zoom = 1;
     this.ripples = [];
     this.flowTiles = new Map();
+    for (const s of this.chart.shapes.values()) {
+      if (s.swirl) {
+        const n = s.n;
+        const tile = this.flowTile(Math.floor(n.x / 220), Math.floor(n.y / 220));
+        s.currentTraces = reefCurrentTraces(n, tile);
+      }
+      prepareReefPlates(s, this.chart.paper);
+    }
     this.pointer = null;
     this.hoverNode = null;
     this.hoverRoute = null;
@@ -80,12 +89,30 @@ export class Renderer {
     this.tipWater = document.getElementById('hover-water');
     this.tipLeg = document.getElementById('hover-leg');
     this.resize();
+    if (this.view) this.prepareSurveyView();
     if (window.ResizeObserver) {
       const observer = new ResizeObserver(() => this.resize());
       observer.observe(this.region);
       observer.observe(this.shell);
     }
     window.addEventListener('resize', () => this.resize());
+  }
+
+  prepareSurveyView() {
+    // Rasterize the other plate for the opening waters before the first optical sweep.
+    const v = this.view;
+    const a = this.screenToWorld(v.x, v.y), b = this.screenToWorld(v.x + v.w, v.y + v.h);
+    const bounds = { left: a.x, top: a.y, right: b.x, bottom: b.y };
+    const preview = document.createElement('canvas');
+    preview.width = 160;
+    preview.height = Math.max(1, Math.round(preview.width * v.h / v.w));
+    const ctx = preview.getContext('2d'), scale = preview.width / (b.x - a.x);
+    ctx.scale(scale, scale);
+    ctx.translate(-a.x, -a.y);
+    this.chart.draw(ctx, bounds, false);
+    this.drawFlow(ctx, bounds, 0);
+    ctx.getImageData(0, 0, 1, 1);
+    preview.width = 1;
   }
 
   resize() {
@@ -441,14 +468,8 @@ export class Renderer {
       s = this.chart.shapes.get(n.id);
     ctx.save();
     ctx.translate(n.x, n.y);
-    ctx.lineWidth = 1.6;
     ctx.lineCap = 'round';
-    for (let i = 0; i < s.foam.length; i++) {
-      ctx.strokeStyle = ancient
-        ? 'rgba(255,253,232,' + (0.52 + 0.33 * Math.sin(t * 1.7 + i)) + ')'
-        : 'rgba(156,225,196,.48)';
-      ctx.stroke(s.foam[i]);
-    }
+    drawReefSignals(ctx, s, ancient, t);
     const hover = this.hoverNode === n;
     if (selected || hover) {
       ctx.strokeStyle = ancient ? '#994332' : '#ade8ce';

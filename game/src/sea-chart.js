@@ -1,4 +1,5 @@
 import { MOUNTAINS_24 } from './compass-tide.js';
+import { chartRandom as rng, closedCurve, createReef, prepareReefPlates, reliefWarp } from './reef-plates.js';
 
 const TAU = Math.PI * 2;
 const TILE = 384;
@@ -46,13 +47,6 @@ export const longitude = (x) => 111 + x * 0.002;
 export const latitude = (y) => 15.5 + (2000 - y) * 0.002;
 export const shortName = (n) => n.ancientName.split('（')[0];
 
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
 function surface(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -90,7 +84,7 @@ function sounding(x, y, nodes) {
     const u = (dx + 0.29 * dy) / (n.radius * 1.45),
       v = (dy - 0.16 * dx) / (n.radius * 0.93);
     const a = Math.atan2(v, u);
-    const r = Math.hypot(u, v) / (1 + 0.13 * Math.sin(3 * a + n.y) + 0.07 * Math.cos(5 * a + n.x));
+    const r = Math.hypot(u, v) / reliefWarp(n, a);
     const floor = n.depthTuo * 1.7;
     const shoal = 5 + (floor - 5) * Math.min(1, Math.abs(r - 0.7) / 0.7);
     const t = Math.min(1, Math.max(0, (r - 0.78) / 1.95));
@@ -99,87 +93,6 @@ function sounding(x, y, nodes) {
   return Math.max(2, Math.min(2600, d));
 }
 
-function closedCurve(points) {
-  const p = new Path2D(),
-    last = points[points.length - 1],
-    first = points[0];
-  p.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i],
-      b = points[(i + 1) % points.length];
-    p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-  }
-  p.closePath();
-  return p;
-}
-function reefPoint(n, a, scale) {
-  const s = n.x * 0.011;
-  const r =
-    n.radius *
-    scale *
-    (1 + 0.14 * Math.sin(3 * a + s) + 0.08 * Math.cos(5 * a - 2 * s) + 0.04 * Math.sin(9 * a + s));
-  const x = Math.cos(a) * r * 1.15,
-    y = Math.sin(a) * r * 0.62;
-  return [x + 0.28 * y, y - 0.22 * x];
-}
-function reefRing(n, scale) {
-  return closedCurve(Array.from({ length: 60 }, (_, i) => reefPoint(n, (i / 60) * TAU, scale)));
-}
-function sandbank(n, a, b, random) {
-  const pts = [];
-  for (let i = 0; i <= 22; i++) {
-    const t = i / 22,
-      angle = a + (b - a) * t;
-    pts.push(reefPoint(n, angle, 0.81 + 0.1 * Math.sin(t * Math.PI) + random() * 0.04));
-  }
-  for (let i = 22; i >= 0; i--) {
-    const t = i / 22,
-      angle = a + (b - a) * t;
-    pts.push(reefPoint(n, angle, 0.8 - 0.085 * Math.sin(t * Math.PI) + random() * 0.025));
-  }
-  return closedCurve(pts);
-}
-function stationShape(n) {
-  const random = rng(n.x * 11 + n.y);
-  const lands = [],
-    foam = Array.from({ length: 4 }, () => new Path2D()),
-    banks = [],
-    gravel = new Path2D();
-  for (const [a, b] of [
-    [0.75, 2.7],
-    [2.89, 4.47],
-    [4.62, 6.36]
-  ])
-    banks.push(sandbank(n, a, b, random));
-  for (let i = 0; i < 155; i++) {
-    const a = random() * TAU,
-      q = reefPoint(n, a, 0.73 + random() * 0.35);
-    gravel.moveTo(q[0], q[1]);
-    gravel.lineTo(q[0] + 0.5 + random() * 1.6, q[1] - 0.5);
-  }
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU + random() * 0.2;
-    const line = foam[i % foam.length];
-    for (let j = 0; j <= 6; j++) {
-      const q = reefPoint(n, a + j * 0.021, 1.14 + (i % 3) * 0.045);
-      if (j) line.lineTo(q[0], q[1]);
-      else line.moveTo(q[0], q[1]);
-    }
-  }
-  const count = n.type === 'vortex' ? 7 : n.type === 'shoal' ? 0 : n.type === 'harbor' ? 1 : 4;
-  for (let i = 0; i < count; i++) {
-    const a = (i / Math.max(1, count)) * TAU + 0.65;
-    const q = reefPoint(n, a, n.type === 'vortex' ? 0.64 : 0.78);
-    const size = (n.type === 'island' && i === 0 ? 23 : n.type === 'vortex' ? 8 : 4) + random() * 6;
-    const pts = Array.from({ length: 15 }, (_, j) => {
-      const b = (j / 15) * TAU,
-        r = size * (0.76 + random() * 0.38);
-      return [q[0] + Math.cos(b) * r, q[1] + Math.sin(b) * r * 0.53];
-    });
-    lands.push({ path: closedCurve(pts), x: q[0], y: q[1], size });
-  }
-  return { outer: reefRing(n, 1.08), lagoon: reefRing(n, 0.69), lands, foam, banks, gravel };
-}
 
 function shoreline(capes) {
   const random = rng(330),
@@ -299,7 +212,8 @@ const tileKey = (x, y) => x + ',' + y;
 export class SeaChart {
   constructor(nodes) {
     this.nodes = nodes;
-    this.shapes = new Map(nodes.map((n) => [n.id, stationShape(n)]));
+    const depth = (x, y) => sounding(x, y, nodes);
+    this.shapes = new Map(nodes.map((n) => [n.id, createReef(n, depth)]));
     this.tiles = new Map();
     this.contours = new Map();
     this.paper = makePaper();
@@ -406,6 +320,16 @@ export class SeaChart {
         // A one-pixel bleed prevents seams when the camera zoom is fractional.
         ctx.drawImage(c, tx * TILE - 1, ty * TILE - 1);
       }
+    // The station plates retain their own resolution through zoom and across tile boundaries.
+    for (const n of this.nodes) {
+      const s = this.shapes.get(n.id);
+      if (
+        n.x + s.halfW < bounds.left || n.x - s.halfW > bounds.right ||
+        n.y + s.halfH < bounds.top || n.y - s.halfH > bounds.bottom
+      ) continue;
+      prepareReefPlates(s, this.paper);
+      ctx.drawImage(s.plates[ancient ? 0 : 1], n.x - s.halfW, n.y - s.halfH, s.halfW * 2, s.halfH * 2);
+    }
   }
 
   makeTile(tx, ty, ancient) {
@@ -448,14 +372,6 @@ export class SeaChart {
         }
       }
     if (x < 330 && y < 370 && x + TILE > -310 && y + TILE > -300) this.drawCoast(ctx, ancient);
-    for (const n of this.nodes)
-      if (
-        n.x + n.radius * 2 > x &&
-        n.x - n.radius * 2 < x + TILE + 2 &&
-        n.y + n.radius * 2 > y &&
-        n.y - n.radius * 2 < y + TILE + 2
-      )
-        this.drawStation(ctx, n, ancient);
     if (ancient) {
       const random = rng((tx + 123) * 7769 + (ty + 77) * 241);
       ctx.strokeStyle = 'rgba(61,99,97,.31)';
@@ -593,71 +509,6 @@ export class SeaChart {
     ctx.restore();
   }
 
-  drawStation(ctx, n, ancient) {
-    const s = this.shapes.get(n.id);
-    ctx.save();
-    ctx.translate(n.x, n.y);
-    const ring = n.type !== 'harbor' && n.type !== 'vortex';
-    if (ring) {
-      ctx.fillStyle = ancient ? 'rgba(123,166,144,.68)' : 'rgba(102,180,152,.63)';
-      ctx.fill(s.outer);
-      ctx.strokeStyle = ancient ? '#7a9b85' : '#88c7ad';
-      ctx.lineWidth = 0.8;
-      ctx.stroke(s.outer);
-      ctx.fillStyle = ancient ? '#90b7a5' : '#427f7e';
-      ctx.fill(s.lagoon);
-      ctx.strokeStyle = ancient ? '#709b87' : '#61a294';
-      ctx.stroke(s.lagoon);
-      ctx.fillStyle =
-        n.type === 'shoal' ? (ancient ? '#a3b998' : '#73a795') : ancient ? '#e4d6aa' : '#a4c4a3';
-      for (const bank of s.banks) ctx.fill(bank);
-    }
-    ctx.strokeStyle = ancient ? 'rgba(74,107,84,.37)' : 'rgba(161,225,183,.45)';
-    ctx.lineWidth = 0.65;
-    ctx.stroke(s.gravel);
-    for (const land of s.lands) {
-      ctx.fillStyle = ancient ? '#d2c59a' : '#9db997';
-      ctx.fill(land.path);
-      ctx.strokeStyle = ancient ? '#607b65' : '#bad3a4';
-      ctx.stroke(land.path);
-      if (ancient)
-        ridge(ctx, land.x, land.y, land.size * 1.7, land.size * 0.68, Math.round(land.x + 580), true);
-      else {
-        ctx.save();
-        ctx.translate(land.x * 0.3, land.y * 0.3);
-        ctx.scale(0.7, 0.7);
-        ctx.fillStyle = '#5d927b';
-        ctx.fill(land.path);
-        ctx.restore();
-      }
-    }
-    if (n.type === 'harbor') {
-      ctx.strokeStyle = ancient ? '#6e563d' : '#bdcb9b';
-      ctx.lineWidth = 2.3;
-      ctx.beginPath();
-      ctx.moveTo(-30, -15);
-      ctx.lineTo(-5, 3);
-      ctx.lineTo(-9, 14);
-      ctx.moveTo(-14, -3);
-      ctx.lineTo(-19, 7);
-      ctx.stroke();
-    }
-    if (n.type === 'shoal' || n.type === 'shipwreck') {
-      ctx.strokeStyle = ancient ? '#536d60' : '#c2dab3';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      for (const a of [0.4, 2.2, 3.4]) {
-        const [x, y] = reefPoint(n, a, 1.17);
-        ctx.moveTo(x - 4, y + 2);
-        ctx.lineTo(x - 1, y - 3);
-        ctx.lineTo(x + 2, y);
-        ctx.lineTo(x + 4, y - 2);
-        ctx.lineTo(x + 6, y + 2);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
 }
 
 // A small engraved landscape in the logbook, or a water-column profile cut through the same station.
