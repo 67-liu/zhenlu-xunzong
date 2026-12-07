@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN" translate="no" data-era="ancient">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121a1f">
+  <meta name="screen-orientation" content="landscape">
+  <meta name="x5-orientation" content="landscape">
+  <meta name="color-scheme" content="dark light">
+  <title>针路寻踪 · 南海更路簿与遥感科考双视界</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%238c3823'/><polygon points='50,15 62,50 50,42 38,50' fill='%23f4ede2'/><polygon points='50,85 62,50 50,58 38,50' fill='%23223'/></svg>">
+</head>
+<body>
+<!-- 微信分享缩略图隐藏钩子 -->
+<div style="display:none"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23251d16'/><circle cx='50' cy='50' r='38' fill='%238c3823' stroke='%23c29543' stroke-width='4'/><polygon points='50,18 61,50 50,43 39,50' fill='%23f4ede2'/><polygon points='50,82 61,50 50,57 39,50' fill='%23182026'/></svg>" alt="针路寻踪"></div>
+<div id="deck-shell">
+<div id="startup" role="status">
+  <div class="startup-card">
+    <div class="startup-emblem"></div>
+    <strong id="startup-title">针路寻踪 · 南海更路簿</strong>
+    <p id="startup-message">正在校准罗盘更位与遥测海图…</p>
+    <button id="startup-retry" hidden>重新校准并载入</button>
+    <noscript>本游戏需要浏览器启用 JavaScript 方可运行，请检查脚本设置。</noscript>
+  </div>
+</div>
+
+<div id="flight-surface">
+  <canvas id="gameCanvas" aria-label="更路海图与遥测甲板。点选岛礁或水域规划针路。"></canvas>
+</div>
+
+<!-- 顶栏仪表盘 -->
+<header id="status-bar" class="theme-panel">
+  <div class="brand">
+    <i class="era-seal" aria-hidden="true"></i>
+    <div>
+      <strong id="app-title">针路寻踪</strong>
+      <small id="app-subtitle">更路簿·琼崖更夫传本</small>
+    </div>
+  </div>
+
+  <!-- 双视界核心切换开关 -->
+  <div class="era-switch-box">
+    <button id="btn-era-toggle" class="era-toggle" title="一键切换【古法·更路簿罗经 ⇄ 现代·遥感科考】（快捷键 T）" aria-label="切换双视界">
+      <span class="mode-ancient-label">古法·更路簿</span>
+      <span class="toggle-knob">⇄</span>
+      <span class="mode-modern-label">现代·遥感科考</span>
+    </button>
+  </div>
+
+  <div id="meters" class="status-meters">
+    <div class="meter-item" id="meter-fuel-box">
+      <span class="meter-label" id="label-fuel">粮饷淡水</span>
+      <div class="meter-bar-wrap"><div class="meter-bar" id="bar-fuel" style="width: 100%"></div></div>
+      <b class="meter-val" id="val-fuel">100%</b>
+    </div>
+    <div class="meter-item" id="meter-hull-box">
+      <span class="meter-label" id="label-hull">船体水密</span>
+      <div class="meter-bar-wrap"><div class="meter-bar" id="bar-hull" style="width: 100%"></div></div>
+      <b class="meter-val" id="val-hull">100%</b>
+    </div>
+    <div class="meter-item" id="meter-tide-box">
+      <span class="meter-label" id="label-tide">朔望潮位</span>
+      <b class="meter-highlight" id="val-tide">初八·上弦平潮</b>
+    </div>
+  </div>
+
+  <div class="talisman-slot">
+    <i class="matsu-icon" id="matsu-blessing-icon" title="妈祖香灰护身符·平息惊涛"></i>
+    <span id="cargo-state">潭门排落</span>
+  </div>
+</header>
+
+<!-- 主操作区及浮动视窗 -->
+<main id="flight-region">
+  <div class="scene-title">
+    <span id="mode-label">更路经纬</span>
+    <h1 id="sector-title">潭门祖港 · 启航水域</h1>
+    <p id="flight-objective">按更簿针位启航，寻找七洲洋与石塘诸礁盘。</p>
+    <output id="scan-reading" hidden></output>
+
+    <!-- 潮汐与更路时刻滑块 -->
+    <label id="tide-forecast-wrap" for="tide-slider">
+      <span id="tide-slider-label">推步潮候</span>
+      <output id="tide-offset-text" for="tide-slider">即刻水色</output>
+      <input id="tide-slider" type="range" min="0" max="29" step="1" value="0" aria-valuetext="当前潮汐推移">
+    </label>
+  </div>
+
+  <div class="flight-dock">
+    <!-- 更路日志 / 科考遥测流水 -->
+    <section id="mission-log" class="theme-panel">
+      <div class="panel-label"><i class="icon-log"></i> <span id="label-log-title">航海日志·更路簿</span></div>
+      <div id="log-content" role="log" aria-live="polite"></div>
+    </section>
+
+    <!-- 罗盘/近程雷达系统 -->
+    <div id="compass-system" class="theme-panel">
+      <canvas id="compassCanvas" width="180" height="180" aria-label="二十四山罗盘针位与声呐雷达"></canvas>
+      <div class="compass-readout">
+        <span id="needle-bearing">单针·子午</span>
+        <b id="needle-degrees">360°</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发现/调查/更路考释弹出叙事卡 -->
+  <section id="discovery-card" class="theme-panel hidden" role="dialog" aria-labelledby="discovery-title">
+    <div class="file-head">
+      <span id="record-class">【更路古簿考释】</span>
+      <b id="file-id">更字第 · 柒号</b>
+      <button id="card-close" class="btn-icon-close" title="收起此卷" aria-label="关闭">✕</button>
+    </div>
+    <figure class="survey-plate">
+      <canvas id="discovery-icon" width="960" height="260" aria-label="岛礁水色地貌与高光谱成像"></canvas>
+      <figcaption>
+        <small id="sample-site">七洲洋 · 西沙群岛北界</small>
+        <h2 id="discovery-title">七洲暗沙 · 翻白惊涛</h2>
+      </figcaption>
+    </figure>
+    <p id="discovery-text">经水色辨识：海水自靛蓝陡转浅葱，激浪翻白，底下暗礁隐现。更路簿有云：“自大潭开船，用乙辰针十更，见七洲峙，水底白沙深十六托，有回鱼急流。”</p>
+    <div class="choice-buttons">
+      <button id="choice-a" class="btn-action">
+        <strong id="choice-a-title">投铅探底·系泊采捕</strong>
+        <b class="forecast" id="choice-a-forecast">耗粮饷 -5，获传统龙虾海珍/海洋样本</b>
+        <span id="choice-a-desc">依古法测探水深礁隙，顺流撒网作业。</span>
+      </button>
+      <button id="choice-b" class="btn-action">
+        <strong id="choice-b-title">顺流扬帆·抄录更路</strong>
+        <b class="forecast" id="choice-b-forecast">点亮更路簿航路图鉴，士气+10</b>
+        <span id="choice-b-desc">顺应潮汐急流穿行，将水道险要录于竹简。</span>
+      </button>
+    </div>
+    <div class="return-readout">
+      <small id="return-leg">母港折返针位：辛戌针 · 返琼海潭门</small>
+      <b id="return-margin">顺风顺流 · 适航</b>
+    </div>
+  </section>
+</main>
+
+<!-- 右侧战术/罗经甲板侧栏 -->
+<aside id="tactical-panel" class="theme-panel">
+  <!-- 远航归港纪功碑/科考总成报告 -->
+  <section id="voyage-report" class="hidden" aria-label="航次纪功">
+    <div class="panel-label"><i class="icon-monument"></i> <span id="label-report-title">更路总记 · 纪功碑</span></div>
+    <h2 id="report-title">南海巡航勘定完竣</h2>
+    <p id="report-story">历经二十四山指引，探明西沙、中沙、南沙诸礁盘水路，采获深海珍奇与遥测高程图卷，母港鸣锣迎归！</p>
+    <div class="archive-score">
+      <strong id="report-archive">1280</strong>
+      <span id="report-score-unit">海疆更路绩点</span>
+    </div>
+    <ol id="report-sites" aria-label="历经勘定岛礁"></ol>
+    <dl id="report-ledger"></dl>
+    <button id="relaunch" class="btn-main">重整针路 · 再度起锚 <kbd>R</kbd></button>
+  </section>
+
+  <!-- 航行仪表核心 -->
+  <div id="flight-instruments">
+    <div class="panel-label"><i class="icon-target"></i> <span id="label-target-telemetry">针位校核与地貌遥测</span> <span id="target-id">[N-03]</span></div>
+    
+    <div class="scope">
+      <canvas id="target-preview" width="280" height="130" aria-label="水色与礁盘微缩成像"></canvas>
+      <span id="acquisition">探头校准中</span>
+    </div>
+
+    <div class="target-heading">
+      <h2 id="target-name">黄山马礁（黄岩岛）</h2>
+      <div role="group" aria-label="切换巡航目标" class="target-nav-group">
+        <button type="button" data-target-step="-1" aria-label="上一个目标">‹</button>
+        <button type="button" data-target-step="1" aria-label="下一个目标">›</button>
+      </div>
+    </div>
+
+    <dl class="target-stats">
+      <dt id="lbl-target-type">地貌性质</dt><dd id="target-type">半封闭环礁·泻湖回鱼</dd>
+      <dt id="lbl-target-hazard">水文凶险</dt><dd id="target-hazard">暗礁丛生·涌浪翻白</dd>
+      <dt id="lbl-target-value">蕴藏资源</dt><dd id="target-value">红珊瑚·砗磲遗迹·水文标本</dd>
+      <dt id="lbl-target-cost">更程预估</dt><dd id="target-cost">十二更 · 约 240 里</dd>
+    </dl>
+
+    <!-- 扫描峰值对准条 -->
+    <div id="scan-progress" class="hidden">
+      <div class="scan-state-bar"><span id="lbl-scanning-desc">辨析水色与多波束扫测</span> <b id="scan-percent">0</b>%</div>
+      <canvas id="waveform" width="350" height="88" aria-label="水声与高光谱波形"></canvas>
+      <button id="calibrate" class="btn-calibrate">在水色共振峰锁定</button>
+    </div>
+
+    <!-- 操舵与探索主按键组 -->
+    <div class="actions">
+      <button id="btn-autopilot" class="btn-action"><b>⎈</b> <span id="btn-autopilot-txt">顺风放舟</span></button>
+      <button id="btn-scan" class="btn-action"><b>◎</b> <span id="btn-scan-txt">望水辨色</span></button>
+      <button id="btn-starmap" class="btn-action"><b>⌖</b> <span id="btn-starmap-txt">全域更图</span> <kbd>M</kbd></button>
+      <button id="btn-probe" class="btn-action" title="抛投浮标探查洋流或无人采样机"><b>⚓</b> <span id="btn-probe-txt">撒浮子探流</span> <kbd>P</kbd></button>
+    </div>
+
+    <button id="deck-toggle" class="touch-extra" aria-expanded="false">折叠舱面详情</button>
+
+    <!-- 航行动力工况切换 -->
+    <div class="reactor-module">
+      <small id="lbl-engine-mode">操舟工况</small>
+      <div class="mode-switch" role="group" aria-label="航速与风帆工况">
+        <button data-reactor="cruise" class="active" id="mode-cruise" title="顺风巡航，粮饷消耗低">顺风巡航</button>
+        <button data-reactor="overdrive" id="mode-overdrive" title="升满帆双橹并进，航速极快但损耗大">满帆急进</button>
+        <button data-reactor="science" id="mode-science" title="慢速投铅，探底视野与扫描范围极大">测深辨色</button>
+      </div>
+      <div id="performance" class="perf-status">航速: 4.2节 · 顺风推力良好</div>
+    </div>
+
+    <!-- 妈祖祈佑 / 灵符 / 科考仪器模块 -->
+    <div class="modules-block">
+      <small id="lbl-blessings">更海舟楫装备与信物</small>
+      <div id="modules" class="badge-list"></div>
+    </div>
+
+    <div class="sound-control-box">
+      <button id="btn-sound" class="btn-sound-toggle" aria-pressed="false">开启声效 (潮声木鱼/多波束)</button>
+    </div>
+  </div>
+</aside>
+
+<!-- 移动端触屏操控区 -->
+<nav id="touch-controls" aria-label="航海触屏操舵">
+  <div id="stick" role="group" aria-label="航海虚拟舵盘，推舵定向"><i id="stick-knob"></i></div>
+  <button id="t-boost" class="touch-btn" aria-pressed="false">急进</button>
+  <button id="t-scan" class="touch-btn">探海</button>
+  <button id="t-probe" class="touch-btn">撒浮</button>
+  <button id="t-era" class="touch-btn">古/今</button>
+  <button id="log-toggle" class="touch-btn" aria-expanded="false">更簿</button>
+</nav>
+
+<!-- 移动端横屏提示对话框 -->
+<dialog id="orientation-screen" aria-labelledby="orientation-title">
+  <strong id="orientation-title">请将设备横屏置放</strong>
+  <p id="orientation-detail">横屏视野广阔，可纵览南海更路经纬、二十四山罗经与两舷水色。</p>
+  <button id="request-landscape" class="btn-main">以全景横屏航海</button>
+</dialog>
+
+<!-- 底部状态条与热键提示 -->
+<footer>
+  <span><i class="ship-indicator"></i> <b id="flight-status">手动操舵·顺流</b> <output id="impact-notice" hidden></output></span>
+  <span id="helm-keys"><kbd>W/A/S/D</kbd> 或 <kbd>方向键</kbd> 操舵 <em>/</em> <kbd>Shift</kbd> 冲浪 <em>/</em> <kbd>T</kbd> 换皮双视界 <em>/</em> <kbd>空格</kbd> 探水锁定 <em>/</em> <kbd>P</kbd> 投浮子</span>
+  <span id="chart-legend"><i class="leg-trail"></i> 针路航迹 <i class="leg-plan"></i> 考订更路</span>
+  <span id="coordinates">水域：西沙七洲洋 · 16°52′N 112°20′E</span>
+</footer>
+
+<!-- 妈祖海神庙/科考基地港湾对话框 -->
+<dialog id="harbor-dialog" class="theme-panel" aria-labelledby="harbor-title">
+  <header>
+    <div>
+      <small id="harbor-category">南海避风锚地 / 妈祖行宫</small>
+      <h2 id="harbor-title">潭门草塘祖港</h2>
+    </div>
+    <button id="harbor-close" class="btn-icon-close" autofocus>起锚返航 ↗</button>
+  </header>
+  <div class="harbor-body">
+    <div class="harbor-art-view">
+      <canvas id="harbor-canvas" width="600" height="340" aria-label="避风港与码头祭祀水域"></canvas>
+      <div class="harbor-blessings-bar">
+        <button id="btn-bless-matsu" class="btn-bless">焚香礼拜·妈祖保佑 (粮饷恢复)</button>
+        <button id="btn-repair-dock" class="btn-bless">桐油蛎灰·修补水密 (船体+30%)</button>
+      </div>
+    </div>
+    <section class="harbor-orders">
+      <small id="berth-status">祖港避风泊位空闲</small>
+      <h3 id="berth-title">琼崖潭门老渔人口述</h3>
+      <p id="harbor-lore">“自大潭过东海，用乾亥针行船。到七洲外，若遇风暴，但见红光绕樯，即是娘妈显圣，断不可慌乱收帆。”</p>
+      <div id="harbor-rewards"></div>
+      <output id="harbor-receipt"></output>
+    </section>
+  </div>
+</dialog>
+
+<!-- 更路全景舆图对话框 -->
+<dialog id="map-dialog" class="theme-panel" aria-labelledby="map-dialog-title">
+  <header>
+    <div>
+      <small id="map-category">千里长沙·万里石塘</small>
+      <h2 id="map-dialog-title">南海诸岛更路针经图全卷</h2>
+    </div>
+    <button id="map-close" class="btn-icon-close" autofocus>合卷返回甲板 ↗</button>
+  </header>
+  <div class="map-view-body">
+    <canvas id="map-fullscreen-canvas" width="900" height="520" aria-label="南海全图海礁分布与针位航线"></canvas>
+    <div class="map-legend-aside">
+      <h3>更路图考</h3>
+      <p id="map-lore-desc">南宋以来，潭门先民世代耕海，以手抄更路簿记录自海南岛至西沙群岛、中沙群岛及南沙群岛之航行水程针位与回鱼洋流。</p>
+      <ul class="route-target-list" id="route-target-list"></ul>
+    </div>
+  </div>
+</dialog>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>

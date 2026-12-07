@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="zh-CN" translate="no" data-era="ancient">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121a1f">
+  <meta name="screen-orientation" content="landscape">
+  <meta name="x5-orientation" content="landscape">
+  <meta name="color-scheme" content="dark light">
+  <title>针路寻踪 · 南海更路簿与遥感科考双视界</title>
+  <style>
+/* ==========================================================================
+   《针路寻踪》Zhenlu Xunzong - 双视界样式体系
+   【古法·更路簿罗经舆图 ⇄ 现代·遥感科考甲板】
+   ========================================================================== */
+
+:root {
+  --font-base: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-ancient: "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+  --font-modern: "Consolas", "SF Mono", "Fira Code", monospace;
+  
+  --trans-era: 0.4s cubic-bezier(0.2, 0.8, 0.25, 1);
+  --view-w: 100vw;
+  --view-h: 100vh;
+  --deck-w: 100vw;
+  --deck-h: 100vh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+@supports (height: 100dvh) {
+  :root {
+    --view-w: 100dvw;
+    --view-h: 100dvh;
+    --deck-w: 100dvw;
+    --deck-h: 100dvh;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   古法模式 (Ancient Theme) - 宣纸底色、楠木雕铜、朱砂红、宋楷古籍、水墨青
+   -------------------------------------------------------------------------- */
+html[data-era="ancient"], body[data-era="ancient"] {
+  --bg-primary: #1e1914;
+  --bg-surface: #2b231a;
+  --bg-paper: #f4ece1;
+  --panel-bg: rgba(244, 236, 225, 0.94);
+  --panel-border: #7c482b;
+  --panel-border-inner: #d1b48c;
+  --wood-grain: #4a2912;
+  --cinnabar: #a6281e;
+  --cinnabar-light: #c93b2b;
+  --ink-black: #1f1d1d;
+  --ink-faint: #59524c;
+  --tea-gold: #c29543;
+  --sea-ancient-deep: #162629;
+  --sea-ancient-reef: #2f6b61;
+  --sea-ancient-shoal: #4fa38f;
+  --sea-ancient-foam: #eef7f2;
+  --text-main: #2b221a;
+  --text-sub: #635343;
+  --text-bright: #822316;
+  --font-active: var(--font-ancient);
+  --glow-accent: rgba(166, 40, 30, 0.35);
+  --shadow-panel: 0 8px 24px rgba(20, 12, 6, 0.6), inset 0 0 0 1px #e3cca6;
+}
+
+/* --------------------------------------------------------------------------
+   现代模式 (Modern Theme) - 深海暗黑、磨砂玻璃、高光谱荧光青绿、等宽遥测
+   -------------------------------------------------------------------------- */
+html[data-era="modern"], body[data-era="modern"] {
+  --bg-primary: #060b10;
+  --bg-surface: #0a131c;
+  --bg-paper: #0b1a24;
+  --panel-bg: rgba(10, 24, 38, 0.85);
+  --panel-border: #1de9b6;
+  --panel-border-inner: #00bcd4;
+  --wood-grain: #112838;
+  --cinnabar: #00e5ff;
+  --cinnabar-light: #64ffda;
+  --ink-black: #e0f7fa;
+  --ink-faint: #80deea;
+  --tea-gold: #ffd54f;
+  --sea-ancient-deep: #03080e;
+  --sea-ancient-reef: #004d40;
+  --sea-ancient-shoal: #00897b;
+  --sea-ancient-foam: #80cbc4;
+  --text-main: #e0f2f1;
+  --text-sub: #80cbc4;
+  --text-bright: #00e5ff;
+  --font-active: var(--font-modern);
+  --glow-accent: rgba(0, 229, 255, 0.4);
+  --shadow-panel: 0 8px 30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(0, 229, 255, 0.3);
+}
+
+/* 全局基础重置与视口锁死（游戏全屏体验） */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: fixed;
+  top: 0;
+  left: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  font-family: var(--font-active);
+  font-size: 14px;
+  line-height: 1.4;
+  transition: background-color var(--trans-era), color var(--trans-era);
+}
+
+#deck-shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--deck-w);
+  height: var(--deck-h);
+  overflow: hidden;
+  transform-origin: top left;
+}
+
+/* 微信竖屏免锁屏自动横置甲板 */
+html.portrait-rotated #deck-shell {
+  left: var(--view-w);
+  width: var(--deck-w);
+  height: var(--deck-h);
+  transform: rotate(90deg);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 画布底层容器 */
+#flight-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#gameCanvas:active {
+  cursor: grabbing;
+}
+
+/* 启动屏遮罩 */
+#startup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9999;
+  background: radial-gradient(circle, #251d16 0%, #100b08 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f4ede2;
+  transition: opacity 0.5s ease;
+}
+#startup.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.startup-card {
+  text-align: center;
+  padding: 32px 48px;
+  background: rgba(30, 20, 14, 0.95);
+  border: 2px solid #a6281e;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+  border-radius: 4px;
+  max-width: 90vw;
+}
+.startup-emblem {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  border: 3px solid #c29543;
+  position: relative;
+  animation: spinSlow 12s linear infinite;
+}
+.startup-emblem::after {
+  content: "针";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ancient);
+  font-size: 28px;
+  color: #a6281e;
+}
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+#startup-title {
+  display: block;
+  font-size: 24px;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  color: #e5c388;
+}
+#startup-message {
+  color: #a89f91;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+#startup-retry {
+  padding: 8px 20px;
+  background: #a6281e;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+/* 面板通用材质封装：古法宣纸木构 ⇄ 现代深海磨砂 */
+.theme-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow-panel);
+  border-radius: 4px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-main);
+  transition: all var(--trans-era);
+  pointer-events: auto;
+}
+
+/* 顶部状态栏 */
+#status-bar {
+  position: absolute;
+  top: calc(var(--safe-top) + 8px);
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  height: 48px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.era-seal {
+  width: 28px;
+  height: 28px;
+  background: var(--cinnabar);
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: var(--font-ancient);
+  font-size: 15px;
+  box-shadow: 0 0 8px var(--glow-accent);
+}
+.era-seal::before {
+  content: "更";
+}
+html[data-era="modern"] .era-seal::before {
+  content: "遥";
+}
+.brand strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.brand small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+/* 核心视界切换器 */
+.era-switch-box {
+  display: flex;
+  align-items: center;
+}
+.era-toggle {
+  background: var(--bg-surface);
+  border: 1px solid var(--cinnabar);
+  border-radius: 20px;
+  padding: 4px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-main);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  transition: all var(--trans-era);
+}
+.era-toggle:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 12px var(--glow-accent);
+}
+.toggle-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cinnabar);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: transform var(--trans-era);
+}
+html[data-era="modern"] .toggle-knob {
+  transform: rotate(180deg);
+  background: var(--cinnabar-light);
+  color: #03080e;
+}
+.mode-ancient-label, .mode-modern-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+html[data-era="ancient"] .mode-modern-label { opacity: 0.45; }
+html[data-era="modern"] .mode-ancient-label { opacity: 0.45; }
+
+/* 资源仪表 */
+.status-meters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.meter-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.meter-label {
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.meter-bar-wrap {
+  width: 60px;
+  height: 7px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(120, 120, 120, 0.4);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter-bar {
+  height: 100%;
+  background: var(--cinnabar);
+  transition: width 0.3s ease;
+}
+.meter-val {
+  font-size: 11px;
+  min-width: 30px;
+}
+.meter-highlight {
+  color: var(--text-bright);
+  font-weight: bold;
+}
+
+.talisman-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+}
+.matsu-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tea-gold);
+  display: inline-block;
+  box-shadow: 0 0 6px var(--tea-gold);
+}
+
+/* 主操作区与浮动 dock */
+#flight-region {
+  position: absolute;
+  top: 64px;
+  left: calc(var(--safe-left) + 12px);
+  bottom: 34px;
+  right: calc(340px + var(--safe-right));
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.scene-title {
+  pointer-events: auto;
+  max-width: 480px;
+  padding: 12px 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow-panel);
+  border-radius: 4px;
+  backdrop-filter: blur(10px);
+}
+.scene-title span#mode-label {
+  font-size: 11px;
+  color: var(--text-sub);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.scene-title h1 {
+  font-size: 20px;
+  color: var(--text-bright);
+  margin: 2px 0 4px;
+  letter-spacing: 1px;
+}
+.scene-title p {
+  font-size: 12px;
+  color: var(--text-main);
+  opacity: 0.9;
+}
+#tide-forecast-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+#tide-slider {
+  flex: 1;
+  cursor: pointer;
+  accent-color: var(--cinnabar);
+}
+
+/* 左下方浮动坞站 */
+.flight-dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+#mission-log {
+  width: 320px;
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
+}
+.panel-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-bright);
+  border-bottom: 1px solid rgba(120, 120, 120, 0.25);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#log-content {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+.log-item {
+  border-left: 2px solid var(--cinnabar);
+  padding-left: 6px;
+  color: var(--text-main);
+}
+.log-item small {
+  color: var(--text-sub);
+  margin-right: 6px;
+}
+
+/* 罗盘雷达系统 */
+#compass-system {
+  width: 180px;
+  height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  position: relative;
+}
+#compassCanvas {
+  width: 150px;
+  height: 150px;
+}
+.compass-readout {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+}
+.compass-readout b {
+  color: var(--text-bright);
+  margin-left: 4px;
+}
+
+/* 发现与考释弹出对话框卡片 */
+#discovery-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, 92%);
+  max-height: 86%;
+  overflow-y: auto;
+  z-index: 200;
+  padding: 20px;
+  pointer-events: auto;
+}
+#discovery-card.hidden {
+  display: none;
+}
+.file-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--panel-border-inner);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+#record-class {
+  font-weight: bold;
+  color: var(--cinnabar);
+}
+.survey-plate {
+  margin: 8px 0;
+}
+#discovery-icon {
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  border-radius: 4px;
+  border: 1px solid var(--panel-border-inner);
+  background: #000;
+}
+.survey-plate figcaption {
+  margin-top: 6px;
+}
+.survey-plate figcaption small {
+  color: var(--text-sub);
+}
+.survey-plate figcaption h2 {
+  font-size: 18px;
+  color: var(--text-bright);
+}
+#discovery-text {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0;
+  text-indent: 2em;
+}
+.choice-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.btn-action, .btn-main {
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.btn-action:hover, .btn-main:hover {
+  border-color: var(--cinnabar);
+  box-shadow: 0 0 10px var(--glow-accent);
+}
+.btn-action strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text-bright);
+}
+.btn-action .forecast {
+  display: block;
+  font-size: 11px;
+  color: var(--tea-gold);
+  margin: 2px 0;
+}
+.btn-action span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+.return-readout {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--panel-border-inner);
+  font-size: 12px;
+}
+.return-readout b {
+  color: var(--cinnabar-light);
+}
+
+/* 右侧战术与航海仪表面板 */
+#tactical-panel {
+  position: absolute;
+  top: 64px;
+  right: calc(var(--safe-right) + 12px);
+  width: 320px;
+  bottom: 34px;
+  z-index: 100;
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scope {
+  width: 100%;
+  height: 130px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--panel-border-inner);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+#target-preview {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#acquisition {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  font-size: 10px;
+  color: var(--text-sub);
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.target-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.target-heading h2 {
+  font-size: 15px;
+  color: var(--text-bright);
+}
+.target-nav-group button {
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-border-inner);
+  color: var(--text-main);
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.target-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  font-size: 12px;
+  margin-top: 6px;
+  background: rgba(0,0,0,0.15);
+  padding: 8px;
+  border-radius: 4px;
+}
+.target-stats dt {
+  color: var(--text-sub);
+}
+.target-stats dd {
+  color: var(--text-main);
+  text-align: right;
+}
+
+/* 扫描波形槽 */
+#scan-progress {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--cinnabar);
+  border-radius: 4px;
+  padding: 6px;
+}
+.scan-state-bar {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+#waveform {
+  width: 100%;
+  height: 50px;
+  background: #02070a;
+  border-radius: 2px;
+}
+.btn-calibrate {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px;
+  background: var(--cinnabar);
+  color: #fff;
+  border: none;
+  border-radius: 3px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* 动作按钮网格 */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.actions .btn-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.reactor-module {
+  margin-top: 6px;
+}
+.reactor-module small {
+  display: block;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.mode-switch {
+  display: flex;
+  gap: 4px;
+}
+.mode-switch button {
+  flex: 1;
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-border-inner);
+  color: var(--text-main);
+  padding: 5px 2px;
+  font-size: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.mode-switch button.active {
+  background: var(--cinnabar);
+  color: #fff;
+  border-color: var(--cinnabar);
+}
+.perf-status {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+.modules-block {
+  margin-top: 6px;
+}
+.modules-block small {
+  display: block;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge-item {
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border-inner);
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--tea-gold);
+}
+
+.btn-sound-toggle {
+  width: 100%;
+  padding: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-border-inner);
+  color: var(--text-main);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.btn-sound-toggle[aria-pressed="true"] {
+  border-color: var(--tea-gold);
+  color: var(--tea-gold);
+}
+
+/* 底部状态行 */
+footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: rgba(10, 10, 10, 0.9);
+  color: #a8a8a8;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--safe-left) + 12px) 0 calc(var(--safe-right) + 12px);
+  font-size: 11px;
+  z-index: 100;
+}
+footer b {
+  color: var(--cinnabar-light);
+}
+kbd {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  padding: 1px 4px;
+  font-size: 10px;
+}
+
+/* 触屏操舵组件与响应式隐藏 */
+#touch-controls {
+  display: none;
+}
+
+.touch #touch-controls {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 150;
+}
+
+#stick {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 14px);
+  left: calc(var(--safe-left) + 16px);
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.65) 100%);
+  border: 2px solid var(--cinnabar);
+  box-shadow: 0 0 16px var(--glow-accent);
+  pointer-events: auto;
+  touch-action: none;
+}
+#stick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--cinnabar);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  pointer-events: none;
+}
+.touch-btn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: manipulation;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--cinnabar);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+}
+.touch-btn:active, .touch-btn[aria-pressed="true"] {
+  background: var(--cinnabar);
+  color: #fff;
+}
+/* 触屏按钮排布在主视窗右下，避开右侧战术面板 */
+#t-boost { bottom: calc(var(--safe-bottom) + 72px); right: calc(236px + var(--safe-right)); }
+#t-scan  { bottom: calc(var(--safe-bottom) + 14px); right: calc(236px + var(--safe-right)); }
+#t-probe { bottom: calc(var(--safe-bottom) + 14px); right: calc(294px + var(--safe-right)); }
+#t-era   { bottom: calc(var(--safe-bottom) + 72px); right: calc(294px + var(--safe-right)); }
+#log-toggle { bottom: calc(var(--safe-bottom) + 14px); left: calc(var(--safe-left) + 136px); width: 46px; height: 46px; }
+
+.touch .touch-extra {
+  display: block;
+}
+.touch-extra {
+  display: none;
+}
+
+/* 弹窗通用 (Harbor / Full Map / Orientation) */
+dialog {
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+.btn-icon-close {
+  background: transparent;
+  border: none;
+  color: var(--text-sub);
+  font-size: 16px;
+  cursor: pointer;
+}
+.btn-icon-close:hover {
+  color: var(--cinnabar);
+}
+
+#harbor-dialog, #map-dialog {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(860px, 94%);
+  max-height: 90%;
+  overflow-y: auto;
+  padding: 14px;
+  z-index: 210;
+}
+#harbor-dialog:not([open]), #map-dialog:not([open]), #orientation-screen:not([open]) {
+  display: none !important;
+}
+.dialog-backdrop-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 205;
+}
+#harbor-dialog header, #map-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--panel-border-inner);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.harbor-body {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+}
+#harbor-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid var(--panel-border-inner);
+}
+.harbor-blessings-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.btn-bless {
+  flex: 1;
+  padding: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--cinnabar);
+  color: var(--text-main);
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.btn-bless:hover {
+  background: var(--cinnabar);
+  color: #fff;
+}
+
+.map-view-body {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 16px;
+}
+#map-fullscreen-canvas {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--panel-border-inner);
+  border-radius: 4px;
+  background: #03080e;
+}
+.map-legend-aside {
+  overflow-y: auto;
+  max-height: 480px;
+  font-size: 12px;
+}
+.route-target-list {
+  list-style: none;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.route-target-list li {
+  padding: 6px;
+  background: rgba(0,0,0,0.15);
+  border: 1px solid var(--panel-border-inner);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.route-target-list li:hover {
+  border-color: var(--cinnabar);
+}
+
+/* 竖屏提示默认隐藏（自动旋转甲板兜底） */
+#orientation-screen {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 15, 20, 0.96);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+  padding: 24px;
+  z-index: 10000;
+}
+#orientation-screen[open] {
+  display: flex;
+}
+
+/* 微信与移动端触屏紧凑布局优化 */
+.touch #status-bar {
+  top: calc(var(--safe-top) + 4px);
+  left: calc(var(--safe-left) + 8px);
+  right: calc(var(--safe-right) + 8px);
+  height: 40px;
+  padding: 0 10px;
+}
+.touch .brand small,
+.touch .talisman-slot {
+  display: none;
+}
+.touch .era-toggle {
+  padding: 3px 10px;
+  gap: 5px;
+}
+.touch .mode-ancient-label,
+.touch .mode-modern-label {
+  font-size: 11px;
+}
+.touch #flight-region {
+  top: 48px;
+  left: calc(var(--safe-left) + 8px);
+  right: calc(228px + var(--safe-right));
+  bottom: 8px;
+}
+.touch .scene-title {
+  max-width: 310px;
+  padding: 7px 10px;
+}
+.touch .scene-title h1 {
+  font-size: 15px;
+  margin: 1px 0 2px;
+}
+.touch .scene-title p {
+  font-size: 11px;
+}
+.touch #compass-system {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 86px;
+  height: 102px;
+  padding: 4px;
+}
+.touch #compassCanvas {
+  width: 68px;
+  height: 68px;
+}
+.touch .compass-readout {
+  font-size: 9px;
+  margin-top: 2px;
+}
+.touch #mission-log {
+  display: none;
+  position: absolute;
+  bottom: 66px;
+  left: 126px;
+  width: min(290px, 65%);
+  height: 132px;
+  z-index: 160;
+}
+.touch body[data-logs="open"] #mission-log {
+  display: flex;
+}
+.touch #tactical-panel {
+  top: 48px;
+  right: calc(var(--safe-right) + 8px);
+  width: 214px;
+  bottom: 8px;
+  padding: 8px;
+  gap: 6px;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.touch .target-heading h2 {
+  font-size: 13px;
+}
+.touch .target-nav-group button {
+  width: 28px;
+  height: 28px;
+}
+.touch .actions .btn-action {
+  padding: 6px 6px;
+  font-size: 11px;
+  justify-content: center;
+}
+.touch kbd,
+.touch footer {
+  display: none;
+}
+.touch #deck-toggle {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-border-inner);
+  color: var(--text-main);
+  border-radius: 3px;
+  font-size: 11px;
+  text-align: center;
+}
+.touch body:not([data-instruments="open"]) #tactical-panel .scope,
+.touch body:not([data-instruments="open"]) #tactical-panel .reactor-module,
+.touch body:not([data-instruments="open"]) #tactical-panel .modules-block,
+.touch body:not([data-instruments="open"]) #tactical-panel .sound-control-box {
+  display: none;
+}
+.touch body:not([data-instruments="open"]) .target-stats dt:nth-child(1),
+.touch body:not([data-instruments="open"]) .target-stats dd:nth-child(2),
+.touch body:not([data-instruments="open"]) .target-stats dt:nth-child(3),
+.touch body:not([data-instruments="open"]) .target-stats dd:nth-child(4) {
+  display: none;
+}
+.touch .map-view-body,
+.touch .harbor-body {
+  grid-template-columns: 1fr 190px;
+  gap: 10px;
+}
+
+/* 桌面窄屏响应式压缩 */
+@media (max-width: 900px) {
+  html:not(.touch) #tactical-panel {
+    width: 250px;
+  }
+  html:not(.touch) #flight-region {
+    right: calc(260px + var(--safe-right));
+  }
+  .status-meters {
+    gap: 8px;
+  }
+  .meter-bar-wrap {
+    width: 40px;
+  }
+}
+
+</style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%238c3823'/><polygon points='50,15 62,50 50,42 38,50' fill='%23f4ede2'/><polygon points='50,85 62,50 50,58 38,50' fill='%23223'/></svg>">
+</head>
+<body>
+<!-- 微信分享缩略图隐藏钩子 -->
+<div style="display:none"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23251d16'/><circle cx='50' cy='50' r='38' fill='%238c3823' stroke='%23c29543' stroke-width='4'/><polygon points='50,18 61,50 50,43 39,50' fill='%23f4ede2'/><polygon points='50,82 61,50 50,57 39,50' fill='%23182026'/></svg>" alt="针路寻踪"></div>
+<div id="deck-shell">
+<div id="startup" role="status">
+  <div class="startup-card">
+    <div class="startup-emblem"></div>
+    <strong id="startup-title">针路寻踪 · 南海更路簿</strong>
+    <p id="startup-message">正在校准罗盘更位与遥测海图…</p>
+    <button id="startup-retry" hidden>重新校准并载入</button>
+    <noscript>本游戏需要浏览器启用 JavaScript 方可运行，请检查脚本设置。</noscript>
+  </div>
+</div>
+
+<div id="flight-surface">
+  <canvas id="gameCanvas" aria-label="更路海图与遥测甲板。点选岛礁或水域规划针路。"></canvas>
+</div>
+
+<!-- 顶栏仪表盘 -->
+<header id="status-bar" class="theme-panel">
+  <div class="brand">
+    <i class="era-seal" aria-hidden="true"></i>
+    <div>
+      <strong id="app-title">针路寻踪</strong>
+      <small id="app-subtitle">更路簿·琼崖更夫传本</small>
+    </div>
+  </div>
+
+  <!-- 双视界核心切换开关 -->
+  <div class="era-switch-box">
+    <button id="btn-era-toggle" class="era-toggle" title="一键切换【古法·更路簿罗经 ⇄ 现代·遥感科考】（快捷键 T）" aria-label="切换双视界">
+      <span class="mode-ancient-label">古法·更路簿</span>
+      <span class="toggle-knob">⇄</span>
+      <span class="mode-modern-label">现代·遥感科考</span>
+    </button>
+  </div>
+
+  <div id="meters" class="status-meters">
+    <div class="meter-item" id="meter-fuel-box">
+      <span class="meter-label" id="label-fuel">粮饷淡水</span>
+      <div class="meter-bar-wrap"><div class="meter-bar" id="bar-fuel" style="width: 100%"></div></div>
+      <b class="meter-val" id="val-fuel">100%</b>
+    </div>
+    <div class="meter-item" id="meter-hull-box">
+      <span class="meter-label" id="label-hull">船体水密</span>
+      <div class="meter-bar-wrap"><div class="meter-bar" id="bar-hull" style="width: 100%"></div></div>
+      <b class="meter-val" id="val-hull">100%</b>
+    </div>
+    <div class="meter-item" id="meter-tide-box">
+      <span class="meter-label" id="label-tide">朔望潮位</span>
+      <b class="meter-highlight" id="val-tide">初八·上弦平潮</b>
+    </div>
+  </div>
+
+  <div class="talisman-slot">
+    <i class="matsu-icon" id="matsu-blessing-icon" title="妈祖香灰护身符·平息惊涛"></i>
+    <span id="cargo-state">潭门排落</span>
+  </div>
+</header>
+
+<!-- 主操作区及浮动视窗 -->
+<main id="flight-region">
+  <div class="scene-title">
+    <span id="mode-label">更路经纬</span>
+    <h1 id="sector-title">潭门祖港 · 启航水域</h1>
+    <p id="flight-objective">按更簿针位启航，寻找七洲洋与石塘诸礁盘。</p>
+    <output id="scan-reading" hidden></output>
+
+    <!-- 潮汐与更路时刻滑块 -->
+    <label id="tide-forecast-wrap" for="tide-slider">
+      <span id="tide-slider-label">推步潮候</span>
+      <output id="tide-offset-text" for="tide-slider">即刻水色</output>
+      <input id="tide-slider" type="range" min="0" max="29" step="1" value="0" aria-valuetext="当前潮汐推移">
+    </label>
+  </div>
+
+  <div class="flight-dock">
+    <!-- 更路日志 / 科考遥测流水 -->
+    <section id="mission-log" class="theme-panel">
+      <div class="panel-label"><i class="icon-log"></i> <span id="label-log-title">航海日志·更路簿</span></div>
+      <div id="log-content" role="log" aria-live="polite"></div>
+    </section>
+
+    <!-- 罗盘/近程雷达系统 -->
+    <div id="compass-system" class="theme-panel">
+      <canvas id="compassCanvas" width="180" height="180" aria-label="二十四山罗盘针位与声呐雷达"></canvas>
+      <div class="compass-readout">
+        <span id="needle-bearing">单针·子午</span>
+        <b id="needle-degrees">360°</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发现/调查/更路考释弹出叙事卡 -->
+  <section id="discovery-card" class="theme-panel hidden" role="dialog" aria-labelledby="discovery-title">
+    <div class="file-head">
+      <span id="record-class">【更路古簿考释】</span>
+      <b id="file-id">更字第 · 柒号</b>
+      <button id="card-close" class="btn-icon-close" title="收起此卷" aria-label="关闭">✕</button>
+    </div>
+    <figure class="survey-plate">
+      <canvas id="discovery-icon" width="960" height="260" aria-label="岛礁水色地貌与高光谱成像"></canvas>
+      <figcaption>
+        <small id="sample-site">七洲洋 · 西沙群岛北界</small>
+        <h2 id="discovery-title">七洲暗沙 · 翻白惊涛</h2>
+      </figcaption>
+    </figure>
+    <p id="discovery-text">经水色辨识：海水自靛蓝陡转浅葱，激浪翻白，底下暗礁隐现。更路簿有云：“自大潭开船，用乙辰针十更，见七洲峙，水底白沙深十六托，有回鱼急流。”</p>
+    <div class="choice-buttons">
+      <button id="choice-a" class="btn-action">
+        <strong id="choice-a-title">投铅探底·系泊采捕</strong>
+        <b class="forecast" id="choice-a-forecast">耗粮饷 -5，获传统龙虾海珍/海洋样本</b>
+        <span id="choice-a-desc">依古法测探水深礁隙，顺流撒网作业。</span>
+      </button>
+      <button id="choice-b" class="btn-action">
+        <strong id="choice-b-title">顺流扬帆·抄录更路</strong>
+        <b class="forecast" id="choice-b-forecast">点亮更路簿航路图鉴，士气+10</b>
+        <span id="choice-b-desc">顺应潮汐急流穿行，将水道险要录于竹简。</span>
+      </button>
+    </div>
+    <div class="return-readout">
+      <small id="return-leg">母港折返针位：辛戌针 · 返琼海潭门</small>
+      <b id="return-margin">顺风顺流 · 适航</b>
+    </div>
+  </section>
+</main>
+
+<!-- 右侧战术/罗经甲板侧栏 -->
+<aside id="tactical-panel" class="theme-panel">
+  <!-- 远航归港纪功碑/科考总成报告 -->
+  <section id="voyage-report" class="hidden" aria-label="航次纪功">
+    <div class="panel-label"><i class="icon-monument"></i> <span id="label-report-title">更路总记 · 纪功碑</span></div>
+    <h2 id="report-title">南海巡航勘定完竣</h2>
+    <p id="report-story">历经二十四山指引，探明西沙、中沙、南沙诸礁盘水路，采获深海珍奇与遥测高程图卷，母港鸣锣迎归！</p>
+    <div class="archive-score">
+      <strong id="report-archive">1280</strong>
+      <span id="report-score-unit">海疆更路绩点</span>
+    </div>
+    <ol id="report-sites" aria-label="历经勘定岛礁"></ol>
+    <dl id="report-ledger"></dl>
+    <button id="relaunch" class="btn-main">重整针路 · 再度起锚 <kbd>R</kbd></button>
+  </section>
+
+  <!-- 航行仪表核心 -->
+  <div id="flight-instruments">
+    <div class="panel-label"><i class="icon-target"></i> <span id="label-target-telemetry">针位校核与地貌遥测</span> <span id="target-id">[N-03]</span></div>
+    
+    <div class="scope">
+      <canvas id="target-preview" width="280" height="130" aria-label="水色与礁盘微缩成像"></canvas>
+      <span id="acquisition">探头校准中</span>
+    </div>
+
+    <div class="target-heading">
+      <h2 id="target-name">黄山马礁（黄岩岛）</h2>
+      <div role="group" aria-label="切换巡航目标" class="target-nav-group">
+        <button type="button" data-target-step="-1" aria-label="上一个目标">‹</button>
+        <button type="button" data-target-step="1" aria-label="下一个目标">›</button>
+      </div>
+    </div>
+
+    <dl class="target-stats">
+      <dt id="lbl-target-type">地貌性质</dt><dd id="target-type">半封闭环礁·泻湖回鱼</dd>
+      <dt id="lbl-target-hazard">水文凶险</dt><dd id="target-hazard">暗礁丛生·涌浪翻白</dd>
+      <dt id="lbl-target-value">蕴藏资源</dt><dd id="target-value">红珊瑚·砗磲遗迹·水文标本</dd>
+      <dt id="lbl-target-cost">更程预估</dt><dd id="target-cost">十二更 · 约 240 里</dd>
+    </dl>
+
+    <!-- 扫描峰值对准条 -->
+    <div id="scan-progress" class="hidden">
+      <div class="scan-state-bar"><span id="lbl-scanning-desc">辨析水色与多波束扫测</span> <b id="scan-percent">0</b>%</div>
+      <canvas id="waveform" width="350" height="88" aria-label="水声与高光谱波形"></canvas>
+      <button id="calibrate" class="btn-calibrate">在水色共振峰锁定</button>
+    </div>
+
+    <!-- 操舵与探索主按键组 -->
+    <div class="actions">
+      <button id="btn-autopilot" class="btn-action"><b>⎈</b> <span id="btn-autopilot-txt">顺风放舟</span></button>
+      <button id="btn-scan" class="btn-action"><b>◎</b> <span id="btn-scan-txt">望水辨色</span></button>
+      <button id="btn-starmap" class="btn-action"><b>⌖</b> <span id="btn-starmap-txt">全域更图</span> <kbd>M</kbd></button>
+      <button id="btn-probe" class="btn-action" title="抛投浮标探查洋流或无人采样机"><b>⚓</b> <span id="btn-probe-txt">撒浮子探流</span> <kbd>P</kbd></button>
+    </div>
+
+    <button id="deck-toggle" class="touch-extra" aria-expanded="false">折叠舱面详情</button>
+
+    <!-- 航行动力工况切换 -->
+    <div class="reactor-module">
+      <small id="lbl-engine-mode">操舟工况</small>
+      <div class="mode-switch" role="group" aria-label="航速与风帆工况">
+        <button data-reactor="cruise" class="active" id="mode-cruise" title="顺风巡航，粮饷消耗低">顺风巡航</button>
+        <button data-reactor="overdrive" id="mode-overdrive" title="升满帆双橹并进，航速极快但损耗大">满帆急进</button>
+        <button data-reactor="science" id="mode-science" title="慢速投铅，探底视野与扫描范围极大">测深辨色</button>
+      </div>
+      <div id="performance" class="perf-status">航速: 4.2节 · 顺风推力良好</div>
+    </div>
+
+    <!-- 妈祖祈佑 / 灵符 / 科考仪器模块 -->
+    <div class="modules-block">
+      <small id="lbl-blessings">更海舟楫装备与信物</small>
+      <div id="modules" class="badge-list"></div>
+    </div>
+
+    <div class="sound-control-box">
+      <button id="btn-sound" class="btn-sound-toggle" aria-pressed="false">开启声效 (潮声木鱼/多波束)</button>
+    </div>
+  </div>
+</aside>
+
+<!-- 移动端触屏操控区 -->
+<nav id="touch-controls" aria-label="航海触屏操舵">
+  <div id="stick" role="group" aria-label="航海虚拟舵盘，推舵定向"><i id="stick-knob"></i></div>
+  <button id="t-boost" class="touch-btn" aria-pressed="false">急进</button>
+  <button id="t-scan" class="touch-btn">探海</button>
+  <button id="t-probe" class="touch-btn">撒浮</button>
+  <button id="t-era" class="touch-btn">古/今</button>
+  <button id="log-toggle" class="touch-btn" aria-expanded="false">更簿</button>
+</nav>
+
+<!-- 移动端横屏提示对话框 -->
+<dialog id="orientation-screen" aria-labelledby="orientation-title">
+  <strong id="orientation-title">请将设备横屏置放</strong>
+  <p id="orientation-detail">横屏视野广阔，可纵览南海更路经纬、二十四山罗经与两舷水色。</p>
+  <button id="request-landscape" class="btn-main">以全景横屏航海</button>
+</dialog>
+
+<!-- 底部状态条与热键提示 -->
+<footer>
+  <span><i class="ship-indicator"></i> <b id="flight-status">手动操舵·顺流</b> <output id="impact-notice" hidden></output></span>
+  <span id="helm-keys"><kbd>W/A/S/D</kbd> 或 <kbd>方向键</kbd> 操舵 <em>/</em> <kbd>Shift</kbd> 冲浪 <em>/</em> <kbd>T</kbd> 换皮双视界 <em>/</em> <kbd>空格</kbd> 探水锁定 <em>/</em> <kbd>P</kbd> 投浮子</span>
+  <span id="chart-legend"><i class="leg-trail"></i> 针路航迹 <i class="leg-plan"></i> 考订更路</span>
+  <span id="coordinates">水域：西沙七洲洋 · 16°52′N 112°20′E</span>
+</footer>
+
+<!-- 妈祖海神庙/科考基地港湾对话框 -->
+<dialog id="harbor-dialog" class="theme-panel" aria-labelledby="harbor-title">
+  <header>
+    <div>
+      <small id="harbor-category">南海避风锚地 / 妈祖行宫</small>
+      <h2 id="harbor-title">潭门草塘祖港</h2>
+    </div>
+    <button id="harbor-close" class="btn-icon-close" autofocus>起锚返航 ↗</button>
+  </header>
+  <div class="harbor-body">
+    <div class="harbor-art-view">
+      <canvas id="harbor-canvas" width="600" height="340" aria-label="避风港与码头祭祀水域"></canvas>
+      <div class="harbor-blessings-bar">
+        <button id="btn-bless-matsu" class="btn-bless">焚香礼拜·妈祖保佑 (粮饷恢复)</button>
+        <button id="btn-repair-dock" class="btn-bless">桐油蛎灰·修补水密 (船体+30%)</button>
+      </div>
+    </div>
+    <section class="harbor-orders">
+      <small id="berth-status">祖港避风泊位空闲</small>
+      <h3 id="berth-title">琼崖潭门老渔人口述</h3>
+      <p id="harbor-lore">“自大潭过东海，用乾亥针行船。到七洲外，若遇风暴，但见红光绕樯，即是娘妈显圣，断不可慌乱收帆。”</p>
+      <div id="harbor-rewards"></div>
+      <output id="harbor-receipt"></output>
+    </section>
+  </div>
+</dialog>
+
+<!-- 更路全景舆图对话框 -->
+<dialog id="map-dialog" class="theme-panel" aria-labelledby="map-dialog-title">
+  <header>
+    <div>
+      <small id="map-category">千里长沙·万里石塘</small>
+      <h2 id="map-dialog-title">南海诸岛更路针经图全卷</h2>
+    </div>
+    <button id="map-close" class="btn-icon-close" autofocus>合卷返回甲板 ↗</button>
+  </header>
+  <div class="map-view-body">
+    <canvas id="map-fullscreen-canvas" width="900" height="520" aria-label="南海全图海礁分布与针位航线"></canvas>
+    <div class="map-legend-aside">
+      <h3>更路图考</h3>
+      <p id="map-lore-desc">南宋以来，潭门先民世代耕海，以手抄更路簿记录自海南岛至西沙群岛、中沙群岛及南沙群岛之航行水程针位与回鱼洋流。</p>
+      <ul class="route-target-list" id="route-target-list"></ul>
+    </div>
+  </div>
+</dialog>
+</div>
+
+<script>window.zhenluArt={};</script>
+<script>
+(()=>{var{defineProperty:O,getOwnPropertyNames:he,getOwnPropertyDescriptor:ue}=Object,fe=Object.prototype.hasOwnProperty;function pe(e){return this[e]}var me=(e)=>{var t=((Q||(Q=new WeakMap))).get(e),i;if(t)return t;if(t=O({},"__esModule",{value:!0}),e&&typeof e==="object"||typeof e==="function"){for(var n of he(e))if(!fe.call(t,n))O(t,n,{get:pe.bind(e,n),enumerable:!(i=ue(e,n))||i.enumerable})}return Q.set(e,t),t},Q;var ye=(e)=>e;function ge(e,t){this[e]=ye.bind(null,t)}var be=(e,t)=>{for(var i in t)O(e,i,{get:t[i],enumerable:!0,configurable:!0,set:ge.bind(t,i)})};var Se={};be(Se,{GameInstance:()=>L,game:()=>f,runMainLoop:()=>N,step:()=>j});var Te={ancient:{appTitle:"针路寻踪",appSubtitle:"更路簿·琼崖更夫手抄本",modeLabel:"更路舆图·水色罗经",labelFuel:"粮饷淡水",labelHull:"船体水密",labelTide:"朔望潮位",logTitle:"更夫日志 · 更路簿",reportTitle:"南海巡海纪功碑",scoreUnit:"更路考订绩点",targetTelemetry:"二十四山针位校核",lblTargetType:"水色礁相",lblTargetHazard:"水文凶险",lblTargetValue:"海珍物产",lblTargetCost:"水程更数",scanningDesc:"望水辨色·投铅测托中",calibrateBtn:"在水色共振峰投铅锁定",autopilotBtn:"顺风放舟",scanBtn:"望水辨色",mapBtn:"全域更图",probeBtn:"撒浮子探流",engineLabel:"风帆双橹工况",modeCruise:"顺风巡航",modeOverdrive:"满帆急进",modeScience:"慢橹测托",blessingsLabel:"舟楫法器与妈祖信物",recordClassPrefix:"【更路古簿考释】",acquisitionReady:"水色清朗·可投铅",acquisitionFar:"相隔尚远·宜循针而行",shipName:"琼海潭门双桅福船"},modern:{appTitle:"针路寻踪 · 遥感甲板",appSubtitle:"南海多波束高光谱科考终端",modeLabel:"HYPERSPECTRAL · 遥感图层",labelFuel:"混动续航",labelHull:"舰体结构",labelTide:"天文潮位高程",logTitle:"科考遥测数据流 (TELEMETRY)",reportTitle:"南海综合科考航次报告",scoreUnit:"科研勘测积分",targetTelemetry:"多波束目标遥测锁定",lblTargetType:"海底地貌分类",lblTargetHazard:"航行水动力风险",lblTargetValue:"科考采样价值",lblTargetCost:"预计航程能耗",scanningDesc:"多波束声呐与高光谱反演中",calibrateBtn:"在信噪比峰值锁定采样",autopilotBtn:"自动驾驶导航",scanBtn:"高光谱扫描",mapBtn:"卫星海图",probeBtn:"投放无人浮标",engineLabel:"推进系统工况",modeCruise:"经济巡航",modeOverdrive:"全速推进",modeScience:"精细测绘",blessingsLabel:"搭载载荷与科考模块",recordClassPrefix:"【多波束遥感档案】",acquisitionReady:"进入声呐测绘包络线",acquisitionFar:"超出高分辨率测绘半径",shipName:"南海综合海洋科考艇"}};class W{constructor(){this.current="ancient",this.previous="ancient",this.transition={active:!1,progress:1,duration:0.72,originX:0.5,originY:0.5,fromEra:"ancient",toEra:"ancient"}}get isAncient(){return this.current==="ancient"}get dict(){return Te[this.current]}toggle(e,t,i){let n=this.current==="ancient"?"modern":"ancient";this.setEra(n,e,t,i)}setEra(e,t,i,n){if(e===this.current&&!this.transition.active)return;if(this.previous=this.current,this.current=e,document.documentElement.setAttribute("data-era",e),document.body.setAttribute("data-era",e),this.transition.active=!0,this.transition.progress=0,this.transition.fromEra=this.previous,this.transition.toEra=e,this.transition.originX=i!=null?i:window.innerWidth*0.5,this.transition.originY=n!=null?n:window.innerHeight*0.5,t){if(t.hudDirty=!0,t.repaint=!0,t.audio)t.audio.playEraSwitch(e==="modern");let o=e==="ancient"?"展卷【古法·更路簿罗经舆图】：观水色深浅，循二十四山单双针定航。":"切换【现代·遥感科考甲板】：开启多波束等深线与高光谱珊瑚礁假彩色图层。";t.log(o)}}step(e){if(!this.transition.active)return!1;if(this.transition.progress+=e/this.transition.duration,this.transition.progress>=1)this.transition.progress=1,this.transition.active=!1;return!0}}var P=[{name:"子",deg:0,dir:"正北"},{name:"癸",deg:15,dir:"北微东"},{name:"丑",deg:30,dir:"北东北"},{name:"艮",deg:45,dir:"东北"},{name:"寅",deg:60,dir:"东东北"},{name:"甲",deg:75,dir:"东微北"},{name:"卯",deg:90,dir:"正东"},{name:"乙",deg:105,dir:"东微南"},{name:"辰",deg:120,dir:"东东南"},{name:"巽",deg:135,dir:"东南"},{name:"巳",deg:150,dir:"南东南"},{name:"丙",deg:165,dir:"南微东"},{name:"午",deg:180,dir:"正南"},{name:"丁",deg:195,dir:"南微西"},{name:"未",deg:210,dir:"南西南"},{name:"坤",deg:225,dir:"西南"},{name:"申",deg:240,dir:"西西南"},{name:"庚",deg:255,dir:"西微南"},{name:"酉",deg:270,dir:"正西"},{name:"辛",deg:285,dir:"西微北"},{name:"戌",deg:300,dir:"西西北"},{name:"乾",deg:315,dir:"西北"},{name:"亥",deg:330,dir:"北西北"},{name:"壬",deg:345,dir:"北微西"}];function H(e){let t=e*180/Math.PI+90;return t=(t%360+360)%360,t}function ee(e){let t=(e%360+360)%360,i=Math.round(t/7.5)%48,n=Math.floor(i/2),o=i%2===1,s=P[n],a=P[(n+1)%24];if(!o)return{short:`单${s.name}针`,full:`单针·${s.name}位 (${s.dir})`,mountain:s.name,isSeam:!1,deg:Math.round(t)};else return{short:`${s.name}${a.name}针`,full:`缝针·${s.name}${a.name}`,mountain:`${s.name}${a.name}`,isSeam:!0,deg:Math.round(t)}}function z(e){return Math.max(0.5,Math.round(e/120*2)/2)}var ve=["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];function _(e){let t=(Math.floor(e)%30+30)%30,i=ve[t],n=t/15*Math.PI*2,o=(Math.cos(n)+1)*0.5,s=+(0.6+o*2.1).toFixed(2),a="峨眉月",r="平潮缓流",l="水色微澜，暗沙半隐，宜循针稳行。",m=!0;if(t===0||t===1||t===29)a="朔月(新月)",r="朔日大潮",l="“初一大潮涌过沙”——潮位高涨，可趁高潮越过暗沙浅滩！",m=!0;else if(t>=13&&t<=16)a="望月(满月)",r="望日大潮",l="“十五大潮水漫礁”——潮水满溢，浅礁可渡，唯回鱼漩急流更猛。",m=!0;else if(t>=6&&t<=9)a="上弦月",r="上弦枯潮",l="“初八廿三枯水现石塘”——低潮水落，珊瑚礁盘与沉船遗迹显露，暗沙搁浅风险增高！",m=!1;else if(t>=21&&t<=24)a="下弦月",r="下弦枯潮",l="“廿三水退礁门窄”——低潮露出暗礁脊，最宜投铅采捕砗磲与勘测古沉船。",m=!1;else if(t<6)a="新月蛾眉",r="涨潮期";else if(t<13)a="上弦盈凸",r="盈潮期";else a="下弦残月",r="落潮期";return{dayIndex:t,dayName:i,moonPhase:a,tideTitle:r,springFactor:o,tideHeightMeters:s,shoalPassable:m,proverb:l,ancientText:`${i}·${r}`,modernText:`潮高 +${s}m (${a})`}}var A={HARBOR:"harbor",ATOLL:"atoll",SHOAL:"shoal",TRENCH:"trench",VORTEX:"vortex",SHIPWRECK:"shipwreck",ISLAND:"island"},Me=[{id:"tanmen",code:"NM-01",ancientName:"潭门祖港（草塘港）",modernName:"潭门中心渔港·更路母港",type:A.HARBOR,x:280,y:220,radius:54,colorAncient:"#785b3a",colorModern:"#26c6da",waterColor:"#3d6c75",depthTuo:4,hazardLevel:"平安港湾",valueAncient:"淡水充足·起锚祭海·修补桐油",valueModern:"母港补给·装备维护·科考启航",discovered:!0,loreKey:"tanmen",storyAncient:"自琼海潭门草塘港扬帆，老更夫手捧《更路簿》向妈祖焚香。整装齐备，顺东南风放洋！",storyModern:"潭门母港泊位，科考艇完成声呐探头与浮标标定，北斗双向通信正常。"},{id:"qizhou",code:"NM-02",ancientName:"七洲列峙（七洲洋）",modernName:"七洲列岛·陆架坡折急流带",type:A.VORTEX,x:520,y:360,radius:46,colorAncient:"#39786a",colorModern:"#00e676",waterColor:"#2b5f54",depthTuo:18,hazardLevel:"回鱼急流·激浪翻白",valueAncient:"借漩流疾行·捕捞深海大眼鲷",valueModern:"上升流营养盐反演·叶绿素监测",discovered:!1,loreKey:"qizhou",storyAncient:"水色自墨青转浅翠，浪头撞击暗石翻白花。更夫云：“七洲洋上回鱼转，贴急流右舷顺水走，可省三更之工！”",storyModern:"多波束测深显示大陆架坡折带剧烈变深，激流剪切区形成显著水声回波特征。"},{id:"yongxing",code:"NM-03",ancientName:"猫注（永兴岛·宣德环礁）",modernName:"永兴岛·西沙海洋环境观测站",type:A.ISLAND,x:640,y:620,radius:60,colorAncient:"#a88247",colorModern:"#4dd0e1",waterColor:"#307b85",depthTuo:8,hazardLevel:"潮汐退尽石栏显露",valueAncient:"淡水透镜体补给·妈祖石庙祈福",valueModern:"海洋气象地面基站·遥感定标场",discovered:!1,loreKey:"yongxing",storyAncient:"岛上高林蔽日，海鸟翔集。石庙香火不绝，甘泉清冽，可补满淡水粮饷。",storyModern:"卫星遥感地面真实性验证点，海水透明度达28米，天然光学基准优良。"},{id:"huaguang",code:"NM-04",ancientName:"大筐环礁（华光礁）",modernName:"华光礁·沉船遗址与典型环礁",type:A.SHIPWRECK,x:440,y:840,radius:68,colorAncient:"#3f826d",colorModern:"#1de9b6",waterColor:"#207e69",depthTuo:12,hazardLevel:"环礁石栏环峙·低潮易触底",valueAncient:"打捞南宋外销青瓷·采割大珠母贝",valueModern:"水下文化遗产物探·环礁三维重构",discovered:!1,loreKey:"huaguang",storyAncient:"环礁周遭如圆筐石栏。退潮时投牛油铅锤探底，粘起碎白瓷片与贝壳屑，赫然是古宋代沉船安卧白沙之中！",storyModern:"多波束微测深重建出800年前福船龙骨结构，高光谱圈定出环礁内潟湖水下沉积剖面。"},{id:"zhongsha",code:"NM-05",ancientName:"红草线（中沙大环礁）",modernName:"中沙群岛·水下淹没大环礁",type:A.SHOAL,x:960,y:720,radius:76,colorAncient:"#2c6d75",colorModern:"#00b0ff",waterColor:"#175661",depthTuo:16,hazardLevel:"不见陆屿·全为水下暗沙珊瑚台地",valueAncient:"捕获梅花参·红珊瑚·马蹄螺",valueModern:"大面积活珊瑚礁水质与原位荧光监测",discovered:!1,loreKey:"zhongsha",storyAncient:"汪洋之中只见水底五彩斑斓，却无寸土出水。更夫以望水镜桶下窥，鹿角珊瑚漫布台地，大鱼成群在水底飞掠。",storyModern:"多波束三维点云展示壮丽水下高原，水深15米平坦台地绵延百里。"},{id:"huangyan",code:"NM-06",ancientName:"黄山马峙（黄岩岛）",modernName:"黄岩岛·中沙东部独立环礁",type:A.ATOLL,x:1320,y:820,radius:70,colorAncient:"#5b8c77",colorModern:"#00e5ff",waterColor:"#237865",depthTuo:10,hazardLevel:"礁门狭窄·狂风涌浪",valueAncient:"避浪泊舟·泻湖渔捞·海金砂",valueModern:"深海盆孤立碳酸盐台地地质钻探",discovered:!1,loreKey:"huangyan",storyAncient:"等腰三角石屿破浪而出，周遭白浪滔滔，而东南礁门内碧水如镜。更簿云：“入得黄山马，四时无恶浪。”",storyModern:"高光谱假彩色影像上，东南口门潮汐通道与环礁内外水体交换流态清晰可辨。"},{id:"nansha_shuangzi",code:"NM-07",ancientName:"双峙（双子群礁·万里石塘北门）",modernName:"双子群礁·南沙深海阶梯门户",type:A.ISLAND,x:780,y:1260,radius:64,colorAncient:"#847551",colorModern:"#76ff03",waterColor:"#2b6f63",depthTuo:14,hazardLevel:"深海洋流狂暴·南北向切变",valueAncient:"南十字牵星辨向·大绿海龟栖息",valueModern:"深海锚系潜标回收·温盐深断面观测",discovered:!1,loreKey:"nansha_shuangzi",storyAncient:"南天夜幕升起南十字星，两座石峙南北相望守护深海大门。在此点香敬拜兄弟公，祈求风调雨顺平安渡海。",storyModern:"成功回收3000米水深锚系海流潜标，获取整年南海深层水团循环数据。"},{id:"zenmu",code:"NM-08",ancientName:"极南海排（曾母暗沙）",modernName:"曾母暗沙·南疆基石水下暗礁",type:A.SHOAL,x:620,y:1680,radius:72,colorAncient:"#205c5a",colorModern:"#18ffff",waterColor:"#124545",depthTuo:22,hazardLevel:"水深浪阔·暗沙伏卧二十托",valueAncient:"投下刻石纪功·立更路南疆终点",valueModern:"投放高精度深海海底基准站·主权界标",discovered:!1,loreKey:"zenmu",storyAncient:"更路簿上终章笔墨：“丁未坤申一路至极南，水深廿托见碧色暗沙，乃我琼崖渔家千载耕耘之尽头。”全船鸣锣焚香，投铸铁更牌于海！",storyModern:"多波束测深精准标定水下17.5米最高礁体，海底基准水听器网络完成组网！"}];class V{constructor(){this.nodes=Me,this.trails=[],this.plannedRoutes=[],this.discoveredCount=1,this.initRoutes()}initRoutes(){this.connect("tanmen","qizhou","辰巽针",10),this.connect("qizhou","yongxing","丙午针",15),this.connect("yongxing","huaguang","丁未针",8),this.connect("huaguang","zhongsha","乙辰针",18),this.connect("zhongsha","huangyan","甲卯针",14),this.connect("huaguang","nansha_shuangzi","单午针",35),this.connect("nansha_shuangzi","zenmu","丁未坤申针",42)}connect(e,t,i,n){let o=this.getNode(e),s=this.getNode(t);if(o&&s)this.plannedRoutes.push({from:o,to:s,needle:i,geng:n})}getNode(e){return this.nodes.find((t)=>t.id===e)}recordPosition(e,t){let i=this.trails[this.trails.length-1];if(!i||Math.hypot(e.x-i.x,e.y-i.y)>8){if(this.trails.push({x:e.x,y:e.y,era:t}),this.trails.length>300)this.trails.shift()}}findNearest(e,t,i=90){let n=null,o=i;for(let s of this.nodes){let a=Math.hypot(s.x-e,s.y-t);if(a<o)o=a,n=s}return n}}class q{constructor(){this.fuel=100,this.hull=100,this.score=0,this.day=1,this.modules=["旱罗经","牛油测深锤","妈祖香灰护符","玻璃望水桶"]}drainFuel(e){this.fuel=Math.max(0,this.fuel-e)}damageHull(e){this.hull=Math.max(0,this.hull-e)}repairHull(e){this.hull=Math.min(100,this.hull+e)}refuel(e){this.fuel=Math.min(100,this.fuel+e)}addScore(e){this.score+=e}}var S={CRUISE:"cruise",OVERDRIVE:"overdrive",SCIENCE:"science"},te={[S.CRUISE]:{maxSpeed:3.8,accel:0.08,turnSpeed:0.045,fuelDrainPerSec:0.1,drag:0.982,ancientDesc:"顺风巡航：借季风之力行舟，粮饷消耗平缓。",modernDesc:"经济巡航：柴电混动最优巡航，油耗最低。"},[S.OVERDRIVE]:{maxSpeed:6.2,accel:0.16,turnSpeed:0.055,fuelDrainPerSec:0.35,drag:0.985,ancientDesc:"满帆急进：满升八面头帆加双橹，破浪极快，水手消耗加倍！",modernDesc:"全速推进：双喷水推进器满载输出，航速极高，燃料消耗激增。"},[S.SCIENCE]:{maxSpeed:2,accel:0.05,turnSpeed:0.035,fuelDrainPerSec:0.06,drag:0.965,ancientDesc:"慢橹测托：放缓舟速，仔细观澜水色并投铅探底。",modernDesc:"精细测绘：低速航行，以保障多波束高密度扫描点云质量。"}};function ne(e){let{ship:t,keys:i,engineMode:n,tide:o,worldMap:s}=e,a=te[n]||te[S.CRUISE],r=0,l=i.helm?Math.hypot(i.helm.x,i.helm.y):0;if(l>0.05){let p=Math.atan2(i.helm.y,i.helm.x)-t.angle;while(p>Math.PI)p-=Math.PI*2;while(p<-Math.PI)p+=Math.PI*2;t.angle+=p*Math.min(1,a.turnSpeed*4.2),r=Math.min(1.1,l)}else{let u=0;if(i.KeyA||i.ArrowLeft)u-=1;if(i.KeyD||i.ArrowRight)u+=1;if(u=Math.max(-1,Math.min(1,u)),t.angle+=u*a.turnSpeed,i.KeyW||i.ArrowUp)r+=1;if(i.KeyS||i.ArrowDown)r-=0.5}while(t.angle>Math.PI)t.angle-=Math.PI*2;while(t.angle<-Math.PI)t.angle+=Math.PI*2;if(i.ShiftLeft||i.ShiftRight||i.Boost)r=Math.max(r,0.85)*1.35;if(r=Math.max(-0.5,Math.min(1.4,r)),t.autopilotTarget){let u=t.autopilotTarget.x-t.x,p=t.autopilotTarget.y-t.y,h=Math.hypot(u,p);if(h<42||r!==0||i.KeyA||i.KeyD||i.ArrowLeft||i.ArrowRight){if(h<42)e.log(`【抵达水域】已驶近【${e.eraCtrl.isAncient?t.autopilotTarget.ancientName:t.autopilotTarget.modernName}】，可望水辨色探查。`);t.autopilotTarget=null}else{let c=Math.atan2(p,u)-t.angle;while(c>Math.PI)c-=Math.PI*2;while(c<-Math.PI)c+=Math.PI*2;t.angle+=Math.max(-a.turnSpeed*1.5,Math.min(a.turnSpeed*1.5,c)),r=0.85}}let m=25*Math.PI/180,M=r!==0?0.012:0.002;if(t.vx+=Math.cos(m)*M,t.vy+=Math.sin(m)*M,r!==0){let u=l>0.05?Math.atan2(i.helm.y,i.helm.x):t.angle,p=Math.cos(u)*r*a.accel,h=Math.sin(u)*r*a.accel;t.vx+=p,t.vy+=h,e.resources.drainFuel(a.fuelDrainPerSec*0.016666666666666666*Math.abs(r))}let d=a.drag,T=s.findNearest(t.x,t.y,80);if(T&&T.type==="shoal"&&!o.shoalPassable){if(d*=0.91,Math.hypot(t.vx,t.vy)>1.2)e.resources.damageHull(0.04),e.flashNotice("暗沙浅滩触底！低潮期宜缓行！")}else if(T&&T.type==="vortex"){let u=t.x-T.x,p=t.y-T.y,h=Math.hypot(u,p);if(h>10&&h<T.radius*1.4){let g=-p/h,c=u/h,b=0.04;t.vx+=g*0.04,t.vy+=c*0.04}}t.vx*=d,t.vy*=d;let y=Math.hypot(t.vx,t.vy);if(y>a.maxSpeed){let u=a.maxSpeed/y;t.vx*=u,t.vy*=u}if(t.x+=t.vx,t.y+=t.vy,t.x=Math.max(80,Math.min(1720,t.x)),t.y=Math.max(80,Math.min(2020,t.y)),t.speedKnots=+(y*2.2).toFixed(1),y>0.3&&e.frameCount%4===0){if(t.wake.push({x:t.x,y:t.y,angle:t.angle,alpha:1,radius:4+y*1.5}),t.wake.length>50)t.wake.shift()}for(let u=0;u<t.wake.length;u++)t.wake[u].alpha*=0.95,t.wake[u].radius+=0.25}class K{constructor(e){this.canvas=e,this.ctx=e.getContext("2d"),this.dpr=Math.min(2,window.devicePixelRatio||1),this.width=800,this.height=450,this.camera={x:300,y:300,scale:1},this.offscreenA=document.createElement("canvas"),this.offscreenB=document.createElement("canvas"),this.ctxA=this.offscreenA.getContext("2d"),this.ctxB=this.offscreenB.getContext("2d"),this.resize(),window.addEventListener("resize",()=>this.resize())}getDeckSize(){let e=document.getElementById("deck-shell"),t=e&&e.clientWidth||this.canvas.clientWidth||window.innerWidth||800,i=e&&e.clientHeight||this.canvas.clientHeight||window.innerHeight||450;return{w:Math.max(1,Math.round(t)),h:Math.max(1,Math.round(i))}}resize(){let{w:e,h:t}=this.getDeckSize();this.dpr=Math.min(2,window.devicePixelRatio||1),this.width=e,this.height=t;let i=Math.round(e*this.dpr),n=Math.round(t*this.dpr);this.canvas.width=i,this.canvas.height=n,this.offscreenA.width=i,this.offscreenA.height=n,this.offscreenB.width=i,this.offscreenB.height=n}viewportChanged(){let{w:e,h:t}=this.getDeckSize(),i=Math.min(2,window.devicePixelRatio||1);return e!==this.width||t!==this.height||i!==this.dpr}render(e){if(this.viewportChanged())this.resize();let t=e.ship.x,i=e.ship.y;this.camera.x+=(t-this.camera.x)*0.12,this.camera.y+=(i-this.camera.y)*0.12;let n=e.eraCtrl,o=n.transition;if(o.active&&o.progress<1){this.ctxA.setTransform(this.dpr,0,0,this.dpr,0,0),this.ctxB.setTransform(this.dpr,0,0,this.dpr,0,0),this.renderSceneToContext(this.ctxA,e,o.fromEra),this.renderSceneToContext(this.ctxB,e,o.toEra),this.ctx.setTransform(1,0,0,1,0,0),this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height),this.ctx.drawImage(this.offscreenA,0,0);let a=Math.hypot(this.width,this.height)*1.1*Math.sin(o.progress*Math.PI*0.5);this.ctx.save(),this.ctx.beginPath();let r=this.worldToScreen(e.ship.x,e.ship.y);this.ctx.arc(r.x*this.dpr,r.y*this.dpr,a*this.dpr,0,Math.PI*2),this.ctx.clip(),this.ctx.drawImage(this.offscreenB,0,0),this.ctx.beginPath(),this.ctx.arc(r.x*this.dpr,r.y*this.dpr,a*this.dpr,0,Math.PI*2),this.ctx.lineWidth=6*this.dpr,this.ctx.strokeStyle=o.toEra==="modern"?"#00e5ff":"#a6281e",this.ctx.shadowColor=o.toEra==="modern"?"#1de9b6":"#c29543",this.ctx.shadowBlur=15*this.dpr,this.ctx.stroke(),this.ctx.restore()}else this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0),this.renderSceneToContext(this.ctx,e,n.current)}worldToScreen(e,t){return{x:e-this.camera.x+this.width*0.5,y:t-this.camera.y+this.height*0.5}}screenToWorld(e,t){return{x:e-this.width*0.5+this.camera.x,y:t-this.height*0.5+this.camera.y}}renderSceneToContext(e,t,i){let n=i==="ancient";if(e.save(),n)e.fillStyle="#ebdcc7",e.fillRect(0,0,this.width,this.height),this.drawAncientWaterGrid(e);else e.fillStyle="#03080e",e.fillRect(0,0,this.width,this.height),this.drawModernBathymetryGrid(e);if(e.translate(-this.camera.x+this.width*0.5,-this.camera.y+this.height*0.5),this.drawRoutesAndTrails(e,t,n),this.drawNodes(e,t,n),this.drawBuoys(e,t,n),t.scanner&&t.scanner.scanning)this.drawScannerPulse(e,t,n);this.drawShipAndWake(e,t,n),e.restore()}drawAncientWaterGrid(e){e.save(),e.strokeStyle="rgba(120, 95, 65, 0.1)",e.lineWidth=1;let t=80,i=-(this.camera.x%t),n=-(this.camera.y%t);e.beginPath();for(let o=i;o<this.width;o+=t)e.moveTo(o,0),e.lineTo(o,this.height);for(let o=n;o<this.height;o+=t)e.moveTo(0,o),e.lineTo(this.width,o);e.stroke(),e.restore()}drawModernBathymetryGrid(e){e.save(),e.strokeStyle="rgba(0, 229, 255, 0.12)",e.lineWidth=1;let t=60,i=-(this.camera.x%t),n=-(this.camera.y%t);e.beginPath();for(let o=i;o<this.width;o+=t)e.moveTo(o,0),e.lineTo(o,this.height);for(let o=n;o<this.height;o+=t)e.moveTo(0,o),e.lineTo(this.width,o);e.stroke(),e.fillStyle="rgba(29, 233, 182, 0.25)",e.font="10px Consolas, monospace",e.fillText("MULTIBEAM SONAR // WGS-84 BATHYMETRY ACTIVE",20,this.height-20),e.restore()}drawRoutesAndTrails(e,t,i){let{worldMap:n}=t;e.save(),e.beginPath();for(let o of n.plannedRoutes)e.moveTo(o.from.x,o.from.y),e.lineTo(o.to.x,o.to.y);e.lineWidth=i?2:1.5,e.strokeStyle=i?"rgba(166, 40, 30, 0.45)":"rgba(0, 229, 255, 0.45)",e.setLineDash(i?[8,6]:[4,4]),e.stroke(),e.font=i?'12px "STKaiti", serif':"10px Consolas, monospace",e.fillStyle=i?"#822316":"#00e5ff",e.setLineDash([]);for(let o of n.plannedRoutes){let s=(o.from.x+o.to.x)*0.5,a=(o.from.y+o.to.y)*0.5;e.fillText(i?`${o.needle}·${o.geng}更`:`RTE:${o.needle}`,s+6,a-6)}if(n.trails.length>1){e.beginPath(),e.moveTo(n.trails[0].x,n.trails[0].y);for(let o=1;o<n.trails.length;o++)e.lineTo(n.trails[o].x,n.trails[o].y);e.lineWidth=2.5,e.strokeStyle=i?"rgba(80, 50, 30, 0.6)":"rgba(100, 255, 218, 0.7)",e.stroke()}e.restore()}drawNodes(e,t,i){let{worldMap:n}=t;e.save();for(let o of n.nodes){e.save(),e.translate(o.x,o.y);let s=o.radius;if(i){let a=e.createRadialGradient(0,0,s*0.2,0,0,s);if(a.addColorStop(0,o.waterColor),a.addColorStop(0.7,"rgba(60, 110, 95, 0.4)"),a.addColorStop(1,"rgba(235, 220, 199, 0)"),e.fillStyle=a,e.beginPath(),e.arc(0,0,s,0,Math.PI*2),e.fill(),e.strokeStyle=o.colorAncient,e.lineWidth=2,e.stroke(),o.type==="harbor")e.fillStyle="#a6281e",e.fillRect(-6,-6,12,12);else if(o.type==="shipwreck")e.fillStyle="#c29543",e.font="16px serif",e.fillText("⚓",-8,6);else if(o.type==="vortex")e.beginPath(),e.arc(0,0,s*0.4,0,Math.PI*1.5),e.strokeStyle="#2b6f63",e.lineWidth=2,e.stroke();e.font='bold 13px "STKaiti", serif',e.fillStyle="#3a2312",e.shadowColor="#fff",e.shadowBlur=4,e.fillText(o.ancientName,s+8,4)}else{let a=e.createRadialGradient(0,0,s*0.1,0,0,s);a.addColorStop(0,o.colorModern),a.addColorStop(0.5,"rgba(0, 188, 212, 0.3)"),a.addColorStop(1,"rgba(3, 8, 14, 0)"),e.fillStyle=a,e.beginPath(),e.arc(0,0,s,0,Math.PI*2),e.fill(),e.strokeStyle="rgba(0, 229, 255, 0.6)",e.lineWidth=1,e.setLineDash([3,3]),e.beginPath(),e.arc(0,0,s*0.6,0,Math.PI*2),e.arc(0,0,s*0.85,0,Math.PI*2),e.stroke(),e.setLineDash([]),e.strokeStyle="#00e5ff",e.beginPath(),e.moveTo(-8,0),e.lineTo(8,0),e.moveTo(0,-8),e.lineTo(0,8),e.stroke(),e.font="11px Consolas, monospace",e.fillStyle="#00e5ff",e.shadowColor="#00bcd4",e.shadowBlur=6,e.fillText(`[${o.code}] ${o.modernName}`,s+10,4)}e.restore()}e.restore()}drawBuoys(e,t,i){if(!t.buoys)return;for(let n of t.buoys){if(e.save(),e.translate(n.x,n.y),i)e.fillStyle="#a6281e",e.beginPath(),e.arc(0,0,5,0,Math.PI*2),e.fill(),e.strokeStyle="#fff",e.stroke();else e.fillStyle="#64ffda",e.beginPath(),e.arc(0,0,5,0,Math.PI*2),e.fill(),e.strokeStyle="#00e5ff",e.lineWidth=2,e.stroke();e.restore()}}drawScannerPulse(e,t,i){let{ship:n,scanner:o}=t;e.save(),e.translate(n.x,n.y);let s=o.pulseRadius||80;e.beginPath(),e.arc(0,0,s,0,Math.PI*2),e.strokeStyle=i?"rgba(166, 40, 30, 0.7)":"rgba(0, 229, 255, 0.8)",e.lineWidth=2.5,e.stroke(),e.fillStyle=i?"rgba(194, 149, 67, 0.12)":"rgba(0, 229, 255, 0.15)",e.fill(),e.restore()}drawShipAndWake(e,t,i){let{ship:n}=t;e.save();for(let o of n.wake)e.save(),e.beginPath(),e.arc(o.x,o.y,o.radius,0,Math.PI*2),e.fillStyle=i?`rgba(245, 240, 230, ${o.alpha*0.7})`:`rgba(100, 255, 218, ${o.alpha*0.6})`,e.fill(),e.restore();if(e.translate(n.x,n.y),e.rotate(n.angle),i)e.beginPath(),e.moveTo(22,0),e.lineTo(8,-9),e.lineTo(-18,-8),e.lineTo(-24,-5),e.lineTo(-24,5),e.lineTo(-18,8),e.lineTo(8,9),e.closePath(),e.fillStyle="#693816",e.fill(),e.strokeStyle="#c29543",e.lineWidth=1.5,e.stroke(),e.strokeStyle="#fff8e7",e.lineWidth=4,e.beginPath(),e.moveTo(4,-10),e.lineTo(4,10),e.stroke(),e.beginPath(),e.moveTo(-10,-12),e.lineTo(-10,12),e.stroke(),e.fillStyle="#a6281e",e.beginPath(),e.moveTo(-22,0),e.lineTo(-28,-4),e.lineTo(-24,0),e.fill();else e.beginPath(),e.moveTo(24,0),e.lineTo(6,-8),e.lineTo(-16,-7),e.lineTo(-22,-4),e.lineTo(-22,4),e.lineTo(-16,7),e.lineTo(6,8),e.closePath(),e.fillStyle="#102a3a",e.fill(),e.strokeStyle="#00e5ff",e.lineWidth=2,e.stroke(),e.fillStyle="#64ffda",e.fillRect(-2,-4,8,8),e.fillStyle="#ff1744",e.fillRect(4,-8,2,2),e.fillStyle="#00e676",e.fillRect(4,6,2,2);e.restore()}}class G{constructor(){this.scanning=!1,this.target=null,this.progress=0,this.pulseRadius=60,this.wavePhase=0,this.peakTarget=65,this.canvasWave=null,this.ctxWave=null}initWaveformCanvas(e){if(this.canvasWave=e,e)this.ctxWave=e.getContext("2d")}start(e,t){if(this.scanning)return;this.scanning=!0,this.target=t||e.worldMap.findNearest(e.ship.x,e.ship.y,160),this.progress=0,this.pulseRadius=60,this.peakTarget=Math.floor(45+Math.random()*35);let i=document.getElementById("scan-progress");if(i)i.classList.remove("hidden");if(e.audio)e.audio.playScanPulse(e.eraCtrl.isAncient);let n=e.eraCtrl.isAncient?"【望水辨色】更夫伏身船舷，望水下暗礁反光，提牛油铅锤探底……":"【多波束扫测】启动宽带相控阵换能器，多频脉冲穿透水层探测水深剖面……";e.log(n)}cancel(){this.scanning=!1,this.target=null,this.progress=0;let e=document.getElementById("scan-progress");if(e)e.classList.add("hidden")}advance(e){if(!this.scanning)return;if(this.pulseRadius+=2.2,this.pulseRadius>260)this.pulseRadius=40;this.progress+=0.45,this.wavePhase+=0.08;let t=document.getElementById("scan-percent");if(t)t.textContent=Math.min(100,Math.floor(this.progress));if(this.drawWaveform(e.eraCtrl.isAncient),this.progress>=100)this.complete(e,!0)}calibrate(e){if(!this.scanning)return;let t=Math.sin(this.wavePhase*2)*50+50;if(Math.abs(t-this.peakTarget)<20){e.resources.addScore(100);let o=e.eraCtrl.isAncient?"【水色辨准】牛油铅锤精准落入礁缝！粘起完整珊瑚活沙与贝瓷！绩点 +100":"【声呐共振锁定】高信噪比多波束回波闭合！获取高保真海底数字高程模型！积分 +100";e.log(o),this.complete(e,!1)}else{let o=e.eraCtrl.isAncient?"【落铅偏倚】水流湍急，铅锤擦滑礁石，需重新调和船位。":"【回波失锁】海面微气泡干扰，信噪比过低，未能捕获稳定反射。";e.log(o)}}complete(e,t){let i=this.target||e.worldMap.findNearest(e.ship.x,e.ship.y,220);if(this.cancel(),i){if(i.discovered=!0,e.resources.addScore(150),e.hud.showDiscoveryCard(e,i),e.audio)e.audio.playDiscoveryBell(e.eraCtrl.isAncient)}}drawWaveform(e){if(!this.ctxWave||!this.canvasWave)return;let t=this.ctxWave,i=this.canvasWave.width,n=this.canvasWave.height;t.clearRect(0,0,i,n),t.strokeStyle=e?"rgba(120, 95, 65, 0.2)":"rgba(0, 229, 255, 0.2)",t.lineWidth=1,t.beginPath(),t.moveTo(0,n*0.5),t.lineTo(i,n*0.5),t.stroke();let o=this.peakTarget/100*i;t.fillStyle=e?"rgba(194, 149, 67, 0.25)":"rgba(100, 255, 218, 0.3)",t.fillRect(o-18,0,36,n),t.beginPath();for(let s=0;s<i;s+=3){let a=s/i*Math.PI*4+this.wavePhase,r=n*0.5+Math.sin(a)*(n*0.35)*Math.cos(a*0.4);if(s===0)t.moveTo(s,r);else t.lineTo(s,r)}t.strokeStyle=e?"#a6281e":"#00e5ff",t.lineWidth=2,t.stroke()}}class F{constructor(){this.buoys=[],this.maxBuoys=8}deploy(e){if(this.buoys.length>=this.maxBuoys)this.buoys.shift();let{ship:t,eraCtrl:i}=e,n=i.isAncient,o={x:t.x,y:t.y,vx:(Math.random()-0.5)*0.2+0.15,vy:(Math.random()-0.5)*0.2+0.1,era:i.current,age:0,maxAge:3600};if(this.buoys.push(o),e.resources.addScore(25),e.audio)e.audio.playSplash(n);let s=n?"【撒浮子探流】将系有红绳之轻木浮子抛入海中，以木浮漂移迟速测得当前流速约二节半。":"【投放无人浮标】自主温盐深微型剖面浮标展开天线，北斗卫星通道握手成功，开始采集表层流场。";e.log(s)}update(e){for(let t=this.buoys.length-1;t>=0;t--){let i=this.buoys[t];if(i.x+=i.vx,i.y+=i.vy,i.age+=e,i.age>i.maxAge)this.buoys.splice(t,1)}}}var ie={tanmen:{chant:"“自大潭过东海，祭罢娘妈升头帆；用辰巽针行十更，水转青蓝入深洋。”",modernNote:"海南琼海潭门港（北纬19°14′，东经110°37′），千年南海耕海母港，也是现存多部手抄《更路簿》的起算原点。"},qizhou:{chant:"“自大潭用辰巳针十一更收七洲洋，见七洲峙，看水色翻白，水深十六托，有回鱼急流。”",modernNote:"七洲列岛海域，处于陆架坡折带，上升流强烈，营养盐丰富，卫星叶绿素浓度常年呈高值带。"},yongxing:{chant:"“自七洲用丙午针十五更收猫注（永兴岛），岛上林木茂密，有淡水井与娘妈石庙，可避大风。”",modernNote:"西沙群岛宣德环礁主岛永兴岛，灰沙岛地貌发育典型，拥有南海珍贵的淡水透镜体水文结构。"},huaguang:{chant:"“自猫注用丁未针八更收大筐（华光礁），礁圆如筐，中涵绿水泻湖，退潮石栏尽现，古船遗瓷埋于白沙。”",modernNote:"华光礁大型环礁，高光谱遥感下珊瑚礁坪、礁缘与潟湖水深分层极清晰；南宋“华光礁一号”福船遗址所在地。"},zhongsha:{chant:"“自大筐用乙辰针十八更过红草线（中沙大环礁），水下斑斓不见洲，投铅二十五托见活珊瑚。”",modernNote:"中沙大环礁为南海最大淹没环礁，水深12~26米，多波束测深可清晰还原水下暗沙群落与珊瑚台地。"},huangyan:{chant:"“自红草线用甲卯针十四更收黄山马峙（黄岩岛），外浪如雪内平如镜，东南开一水道入湖。”",modernNote:"黄岩岛呈等腰三角形环礁，环围面积150平方公里，澙湖仅东南侧有一条宽约400米的天然潮汐通道。"},nansha_shuangzi:{chant:"“自大筐南下用丙午单午针三十五更收双峙（北子岛、南子岛），千里石塘门户，夜观南十字星定更。”",modernNote:"南沙群岛北部双子群礁，古称“万里石塘”北门，是传统帆船结合牵星术与罗经针位跨越深海海盆的关键节点。"},zenmu:{chant:"“自双峙一路丁未坤申针穷极南溟，见沙排暗伏水下二十托，水色碧翠回旋，乃南海极南疆界。”",modernNote:"曾母暗沙水下珊瑚暗礁，多波束激光测深最浅处约17.5米，标志着南海大陆架向南延伸的地理坐标。"}};class Y{constructor(){this.logEl=document.getElementById("log-content"),this.compassCanvas=document.getElementById("compassCanvas"),this.compassCtx=this.compassCanvas?this.compassCanvas.getContext("2d"):null,this.targetCanvas=document.getElementById("target-preview"),this.targetCtx=this.targetCanvas?this.targetCanvas.getContext("2d"):null,this.cardOpen=!1,this.harborOpen=!1,this.mapOpen=!1,this.targetNodeIndex=1}addLogEntry(e,t=1){if(!this.logEl)return;let i=document.createElement("div");if(i.className="log-item",i.innerHTML=`<small>第${t}日</small><span>${e}</span>`,this.logEl.prepend(i),this.logEl.children.length>30)this.logEl.removeChild(this.logEl.lastChild)}refresh(e){let{ship:t,resources:i,tide:n,eraCtrl:o,worldMap:s,engineMode:a}=e,{isAncient:r,dict:l}=o;this.setText("app-title",l.appTitle),this.setText("app-subtitle",l.appSubtitle),this.setText("mode-label",l.modeLabel),this.setText("label-fuel",l.labelFuel),this.setText("label-hull",l.labelHull),this.setText("label-tide",l.labelTide),this.setText("label-log-title",l.logTitle),this.setText("label-target-telemetry",l.targetTelemetry),this.setText("lbl-target-type",l.lblTargetType),this.setText("lbl-target-hazard",l.lblTargetHazard),this.setText("lbl-target-value",l.lblTargetValue),this.setText("lbl-target-cost",l.lblTargetCost),this.setText("lbl-scanning-desc",l.scanningDesc),this.setText("calibrate",l.calibrateBtn),this.setText("btn-autopilot-txt",l.autopilotBtn),this.setText("btn-scan-txt",l.scanBtn),this.setText("btn-starmap-txt",l.mapBtn),this.setText("btn-probe-txt",l.probeBtn),this.setText("lbl-engine-mode",l.engineLabel),this.setText("mode-cruise",l.modeCruise),this.setText("mode-overdrive",l.modeOverdrive),this.setText("mode-science",l.modeScience),this.setText("lbl-blessings",l.blessingsLabel);let m=Math.round(i.fuel),M=Math.round(i.hull),d=document.getElementById("bar-fuel"),T=document.getElementById("bar-hull");if(d)d.style.width=`${m}%`;if(T)T.style.width=`${M}%`;this.setText("val-fuel",`${m}%`),this.setText("val-hull",`${M}%`),this.setText("val-tide",r?n.ancientText:n.modernText),this.setText("tide-offset-text",r?`更水：${n.dayName}·${n.tideTitle}`:`天文潮：+${n.tideHeightMeters}m`);let y=H(t.angle),u=ee(y);this.setText("needle-bearing",u.full),this.setText("needle-degrees",`${u.deg}°`),this.drawCompass(y,u,r);let p=s.nodes;if(this.targetNodeIndex>=p.length)this.targetNodeIndex=0;let h=p[this.targetNodeIndex];if(h){this.setText("target-id",`[${h.code}]`),this.setText("target-name",r?h.ancientName:h.modernName),this.setText("target-type",r?h.hazardLevel:h.type),this.setText("target-hazard",h.hazardLevel),this.setText("target-value",r?h.valueAncient:h.valueModern);let b=Math.hypot(h.x-t.x,h.y-t.y),x=z(b);this.setText("target-cost",r?`${x} 更 · 约 ${Math.round(x*20)} 里`:`${Math.round(b)} 链 · 约 ${Math.round(b*0.1)} 海里`);let w=b<220;this.setText("acquisition",w?l.acquisitionReady:l.acquisitionFar),this.drawTargetPreview(h,r)}let g=(15.5+(2000-t.y)*0.002).toFixed(2),c=(111+t.x*0.002).toFixed(2);this.setText("coordinates",`位标: ${g}°N, ${c}°E · 航速 ${t.speedKnots} 节`),this.setText("performance",`航速: ${t.speedKnots} 节 · ${r?"顺季风扬帆":"双机柴电静音推进"}`),this.renderModules(i.modules)}setText(e,t){let i=document.getElementById(e);if(i)i.textContent=t}renderModules(e){let t=document.getElementById("modules");if(!t)return;t.innerHTML="";for(let i of e){let n=document.createElement("span");n.className="badge-item",n.textContent=i,t.appendChild(n)}}drawCompass(e,t,i){if(!this.compassCtx||!this.compassCanvas)return;let n=this.compassCtx,o=this.compassCanvas.width,s=this.compassCanvas.height,a=o*0.5,r=s*0.5,l=a-8;if(n.clearRect(0,0,o,s),i){n.beginPath(),n.arc(a,r,l,0,Math.PI*2),n.fillStyle="#4a2912",n.fill(),n.strokeStyle="#c29543",n.lineWidth=3,n.stroke(),n.beginPath(),n.arc(a,r,l-18,0,Math.PI*2),n.fillStyle="#f4ede2",n.fill(),n.save(),n.translate(a,r),n.rotate(-e*Math.PI/180),n.font='10px "STKaiti", serif',n.textAlign="center",n.textBaseline="middle";for(let m of P)n.save(),n.rotate(m.deg*Math.PI/180),n.fillStyle=m.name==="子"||m.name==="午"||m.name==="卯"||m.name==="酉"?"#a6281e":"#2b231a",n.fillText(m.name,0,-l+10),n.strokeStyle="#8c6b45",n.lineWidth=1,n.beginPath(),n.moveTo(0,-l+16),n.lineTo(0,-l+20),n.stroke(),n.restore();n.restore(),n.save(),n.translate(a,r),n.fillStyle="#a6281e",n.beginPath(),n.moveTo(0,-l+26),n.lineTo(5,0),n.lineTo(-5,0),n.closePath(),n.fill(),n.fillStyle="#222",n.beginPath(),n.moveTo(0,l-26),n.lineTo(5,0),n.lineTo(-5,0),n.closePath(),n.fill(),n.beginPath(),n.arc(0,0,4,0,Math.PI*2),n.fillStyle="#c29543",n.fill(),n.restore()}else n.beginPath(),n.arc(a,r,l,0,Math.PI*2),n.fillStyle="#06131c",n.fill(),n.strokeStyle="#00e5ff",n.lineWidth=1.5,n.stroke(),n.strokeStyle="rgba(0, 229, 255, 0.25)",n.beginPath(),n.arc(a,r,l*0.33,0,Math.PI*2),n.arc(a,r,l*0.66,0,Math.PI*2),n.stroke(),n.save(),n.translate(a,r),n.rotate(e*Math.PI/180),n.strokeStyle="#64ffda",n.lineWidth=2,n.beginPath(),n.moveTo(0,0),n.lineTo(0,-l+2),n.stroke(),n.restore(),n.font="10px Consolas, monospace",n.fillStyle="#00e5ff",n.textAlign="center",n.fillText("N 000°",a,14)}drawTargetPreview(e,t){if(!this.targetCtx||!this.targetCanvas)return;let i=this.targetCtx,n=this.targetCanvas.width,o=this.targetCanvas.height;if(i.clearRect(0,0,n,o),t)i.fillStyle="#dfd3c3",i.fillRect(0,0,n,o),i.fillStyle=e.waterColor,i.beginPath(),i.ellipse(n*0.5,o*0.5,n*0.35,o*0.3,0,0,Math.PI*2),i.fill(),i.fillStyle="#3a2717",i.font='12px "STKaiti", serif',i.fillText(e.ancientName,12,20);else{i.fillStyle="#040d14",i.fillRect(0,0,n,o);let s=i.createRadialGradient(n*0.5,o*0.5,5,n*0.5,o*0.5,n*0.4);s.addColorStop(0,"#1de9b6"),s.addColorStop(0.7,"#005b64"),s.addColorStop(1,"#040d14"),i.fillStyle=s,i.fillRect(0,0,n,o),i.fillStyle="#00e5ff",i.font="10px Consolas, monospace",i.fillText(`SONAR 3D // ${e.code}`,12,18)}}showDiscoveryCard(e,t){this.cardOpen=!0;let i=document.getElementById("discovery-card");if(!i)return;i.classList.remove("hidden");let n=e.eraCtrl.isAncient,o=ie[t.loreKey]||{chant:"更路口诀传承未断。",modernNote:"深海科考节点。"};this.setText("file-id",`更字第 · ${t.code}`),this.setText("sample-site",n?t.ancientName:t.modernName),this.setText("discovery-title",n?`${t.ancientName} · 水色辨析`:`${t.modernName} · 多波束地貌`),this.setText("discovery-text",n?`${o.chant} 
+
+${t.storyAncient}`:`${o.modernNote} 
+
+${t.storyModern}`);let s=document.getElementById("discovery-icon");if(s){let a=s.getContext("2d");a.fillStyle=n?"#3d5248":"#03141f",a.fillRect(0,0,s.width,s.height),a.beginPath(),a.arc(s.width*0.5,s.height*0.5,80,0,Math.PI*2),a.fillStyle=n?"#629677":"#00e5ff",a.fill(),a.fillStyle="#ffffff",a.font=n?'20px "STKaiti", serif':"16px Consolas, monospace",a.textAlign="center",a.fillText(n?`【${t.ancientName}】二十四山更路存卷`:`[${t.code}] HIGH-RESOLUTION BATHYMETRY`,s.width*0.5,s.height*0.5+6)}}closeDiscoveryCard(){this.cardOpen=!1;let e=document.getElementById("discovery-card");if(e)e.classList.add("hidden")}openHarborDialog(e){this.harborOpen=!0;let t=document.getElementById("harbor-dialog");if(t&&typeof t.showModal==="function")t.showModal();else if(t)t.setAttribute("open","");this.drawHarborCanvas(e)}closeHarborDialog(){this.harborOpen=!1;let e=document.getElementById("harbor-dialog");if(e&&typeof e.close==="function")e.close();else if(e)e.removeAttribute("open")}openMapDialog(e){this.mapOpen=!0;let t=document.getElementById("map-dialog");if(t&&typeof t.showModal==="function")t.showModal();else if(t)t.setAttribute("open","");if(e)this.renderFullMap(e)}closeMapDialog(){this.mapOpen=!1;let e=document.getElementById("map-dialog");if(e&&typeof e.close==="function")e.close();else if(e)e.removeAttribute("open")}drawHarborCanvas(e){let t=document.getElementById("harbor-canvas");if(!t)return;let i=t.getContext("2d"),{width:n,height:o}=t,s=!e||e.eraCtrl.isAncient;i.fillStyle=s?"#e8d8c0":"#051520",i.fillRect(0,0,n,o),i.fillStyle=s?"#3b6d72":"#0a2d3d",i.beginPath(),i.ellipse(n*0.52,o*0.62,n*0.42,o*0.3,0,0,Math.PI*2),i.fill(),i.fillStyle=s?"#a6281e":"#00e5ff",i.fillRect(n*0.44,o*0.16,n*0.14,o*0.15),i.fillStyle=s?"#4a2912":"#64ffda",i.font=s?'bold 16px "STKaiti", serif':"14px Consolas, monospace",i.textAlign="center",i.fillText(s?"潭门天后宫 · 祭海平安":"TANMEN MARINE RESEARCH BASE",n*0.5,o*0.12)}renderFullMap(e){let t=document.getElementById("map-fullscreen-canvas"),i=document.getElementById("route-target-list");if(!t||!e)return;let n=t.getContext("2d"),{width:o,height:s}=t,a=e.eraCtrl.isAncient,r=(d)=>d/1800*(o-80)+40,l=(d)=>d/2100*(s-60)+30;n.fillStyle=a?"#ebdcc7":"#040d15",n.fillRect(0,0,o,s),n.strokeStyle=a?"rgba(120,90,60,0.18)":"rgba(0,229,255,0.15)",n.lineWidth=1;for(let d=60;d<o;d+=90)n.beginPath(),n.moveTo(d,0),n.lineTo(d,s),n.stroke();for(let d=50;d<s;d+=70)n.beginPath(),n.moveTo(0,d),n.lineTo(o,d),n.stroke();n.save(),n.setLineDash([6,4]),n.strokeStyle=a?"#a6281e":"#00e5ff",n.lineWidth=1.8;for(let d of e.worldMap.plannedRoutes)n.beginPath(),n.moveTo(r(d.from.x),l(d.from.y)),n.lineTo(r(d.to.x),l(d.to.y)),n.stroke();if(n.restore(),e.worldMap.trails.length>1){n.beginPath(),n.moveTo(r(e.worldMap.trails[0].x),l(e.worldMap.trails[0].y));for(let d=1;d<e.worldMap.trails.length;d++)n.lineTo(r(e.worldMap.trails[d].x),l(e.worldMap.trails[d].y));n.strokeStyle=a?"#4a2912":"#64ffda",n.lineWidth=2.2,n.stroke()}this._fullMapHits=[],e.worldMap.nodes.forEach((d,T)=>{let y=r(d.x),u=l(d.y);this._fullMapHits.push({idx:T,node:d,x:y,y:u}),n.beginPath(),n.arc(y,u,T===this.targetNodeIndex?9:6,0,Math.PI*2),n.fillStyle=T===this.targetNodeIndex?a?"#a6281e":"#00e5ff":d.discovered?"#c29543":"#5f7d78",n.fill(),n.strokeStyle="#fff",n.lineWidth=1.2,n.stroke(),n.fillStyle=a?"#2b221a":"#e0f7fa",n.font=a?'13px "STKaiti", serif':"11px Consolas, monospace",n.textAlign="left",n.fillText(a?d.ancientName:`[${d.code}] ${d.modernName}`,y+11,u+4)});let m=r(e.ship.x),M=l(e.ship.y);if(n.beginPath(),n.arc(m,M,6,0,Math.PI*2),n.fillStyle="#ffab00",n.fill(),n.strokeStyle="#111",n.stroke(),i)i.innerHTML="",e.worldMap.nodes.forEach((d,T)=>{let y=document.createElement("li"),u=z(Math.hypot(d.x-e.ship.x,d.y-e.ship.y));if(y.textContent=`${a?d.ancientName:d.modernName} (${u}更)`,T===this.targetNodeIndex)y.style.borderColor="var(--cinnabar)",y.style.fontWeight="bold";y.onclick=()=>{this.targetNodeIndex=T,e.ship.autopilotTarget=d,e.ship.angle=Math.atan2(d.y-e.ship.y,d.x-e.ship.x),e.log(`【海图定针】选定【${a?d.ancientName:d.modernName}】，顺风起航！`),e.hudDirty=!0,this.closeMapDialog()},i.appendChild(y)})}}class U{constructor(){this.ctx=null,this.enabled=!1}ensureContext(){try{if(!this.ctx){let e=window.AudioContext||window.webkitAudioContext;if(e)this.ctx=new e}if(this.ctx&&this.ctx.state==="suspended")this.ctx.resume()}catch{}}unlockOnGesture(){this.ensureContext()}toggle(){this.ensureContext(),this.enabled=!this.enabled;let e=document.getElementById("btn-sound");if(e)e.setAttribute("aria-pressed",this.enabled?"true":"false");return this.enabled}playEraSwitch(e){if(!this.enabled||!this.ctx)return;this.ensureContext();let t=this.ctx.currentTime;if(e){let i=this.ctx.createOscillator(),n=this.ctx.createGain();i.type="sine",i.frequency.setValueAtTime(220,t),i.frequency.exponentialRampToValueAtTime(880,t+0.35),n.gain.setValueAtTime(0.2,t),n.gain.exponentialRampToValueAtTime(0.001,t+0.4),i.connect(n),n.connect(this.ctx.destination),i.start(t),i.stop(t+0.4)}else{let i=this.ctx.createOscillator(),n=this.ctx.createGain();i.type="triangle",i.frequency.setValueAtTime(392,t),i.frequency.exponentialRampToValueAtTime(260,t+0.8),n.gain.setValueAtTime(0.3,t),n.gain.exponentialRampToValueAtTime(0.001,t+0.8),i.connect(n),n.connect(this.ctx.destination),i.start(t),i.stop(t+0.8)}}playScanPulse(e){if(!this.enabled||!this.ctx)return;this.ensureContext();let t=this.ctx.currentTime,i=this.ctx.createOscillator(),n=this.ctx.createGain();if(e)i.type="sine",i.frequency.setValueAtTime(520,t),i.frequency.exponentialRampToValueAtTime(140,t+0.12),n.gain.setValueAtTime(0.25,t),n.gain.exponentialRampToValueAtTime(0.001,t+0.12);else i.type="sine",i.frequency.setValueAtTime(1200,t),i.frequency.linearRampToValueAtTime(2400,t+0.15),n.gain.setValueAtTime(0.15,t),n.gain.exponentialRampToValueAtTime(0.001,t+0.15);i.connect(n),n.connect(this.ctx.destination),i.start(t),i.stop(t+0.16)}playSplash(e){if(!this.enabled||!this.ctx)return;this.ensureContext();let t=this.ctx.currentTime,i=this.ctx.sampleRate*0.25,n=this.ctx.createBuffer(1,i,this.ctx.sampleRate),o=n.getChannelData(0);for(let r=0;r<i;r++)o[r]=(Math.random()*2-1)*Math.exp(-r/(i*0.3));let s=this.ctx.createBufferSource();s.buffer=n;let a=this.ctx.createGain();a.gain.setValueAtTime(0.18,t),a.gain.exponentialRampToValueAtTime(0.01,t+0.25),s.connect(a),a.connect(this.ctx.destination),s.start(t)}playDiscoveryBell(e){if(!this.enabled||!this.ctx)return;this.ensureContext();let t=this.ctx.currentTime;(e?[440,523.25,659.25]:[523.25,659.25,783.99,1046.5]).forEach((n,o)=>{let s=this.ctx.createOscillator(),a=this.ctx.createGain();s.type=e?"triangle":"sine",s.frequency.value=n;let r=t+o*0.08;a.gain.setValueAtTime(0.15,r),a.gain.exponentialRampToValueAtTime(0.001,r+0.8),s.connect(a),a.connect(this.ctx.destination),s.start(r),s.stop(r+0.85)})}}var X="ontouchstart"in window||navigator.maxTouchPoints>0||matchMedia("(hover:none),(pointer:coarse)").matches||/MicroMessenger|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),oe=()=>document.documentElement.classList.contains("portrait-rotated");function k(e,t){let i=document.getElementById("deck-shell");if(!i)return{x:e,y:t};let n=i.getBoundingClientRect();if(oe())return{x:t-n.top,y:n.right-e};return{x:e-n.left,y:t-n.top}}function Z(e){let t=document.getElementById("deck-shell"),i=e.getBoundingClientRect();if(!t)return{left:i.left,top:i.top,width:i.width,height:i.height};let n=t.getBoundingClientRect();if(oe())return{left:i.top-n.top,top:n.right-i.right,width:i.height,height:i.width};return{left:i.left-n.left,top:i.top-n.top,width:i.width,height:i.height}}function se(){let e=document.documentElement;e.classList.toggle("touch",X);let t=window.visualViewport,i=()=>{if(t&&Math.abs((t.scale||1)-1)>0.02)return;let n=Math.round(t&&t.width||window.innerWidth||e.clientWidth||800),o=Math.round(t&&t.height||window.innerHeight||e.clientHeight||450);if(n<10||o<10)return;e.style.setProperty("--view-w",`${n}px`),e.style.setProperty("--view-h",`${o}px`);let s=X&&o>n;if(e.classList.toggle("portrait-rotated",s),s)e.style.setProperty("--deck-w",`${o}px`),e.style.setProperty("--deck-h",`${n}px`);else e.style.setProperty("--deck-w",`${n}px`),e.style.setProperty("--deck-h",`${o}px`)};for(let n of document.querySelectorAll("dialog"))n.showModal=function(){this.setAttribute("open",""),this.classList.add("dialog-fallback");let o=document.getElementById("deck-shell");if(o)o.classList.add("dialog-backdrop-active")},n.close=function(){this.removeAttribute("open"),this.classList.remove("dialog-fallback");let o=document.querySelector("dialog[open]"),s=document.getElementById("deck-shell");if(!o&&s)s.classList.remove("dialog-backdrop-active")};if(i(),window.addEventListener("resize",i),window.addEventListener("pageshow",i),window.addEventListener("orientationchange",()=>setTimeout(i,120)),t)t.addEventListener("resize",i);document.addEventListener("WeixinJSBridgeReady",()=>{window.dispatchEvent(new Event("resize"))},!1)}function ae(e){let t=(p)=>document.getElementById(p),i=t("deck-toggle");if(i)i.onclick=()=>{if(document.body.getAttribute("data-instruments")==="open")document.body.removeAttribute("data-instruments"),i.setAttribute("aria-expanded","false"),i.textContent="展开舱面详情";else document.body.setAttribute("data-instruments","open"),i.setAttribute("aria-expanded","true"),i.textContent="收起舱面详情"},i.textContent="展开舱面详情";if(!X)return;let n=()=>{if(e.audio)e.audio.unlockOnGesture()};window.addEventListener("touchstart",n,{passive:!0,once:!0}),window.addEventListener("pointerdown",n,{passive:!0,once:!0});let o=t("stick"),s=t("stick-knob"),a=t("t-boost"),r=null,l=()=>{if(r=null,delete e.keys.helm,delete e.keys.Boost,s)s.style.left="50%",s.style.top="50%";if(a)a.setAttribute("aria-pressed","false")},m=()=>e.running&&!e.hud.cardOpen&&!e.hud.harborOpen&&!e.hud.mapOpen,M=(p,h)=>{if(!m()||!o||!s)return l();let g=Z(o),c=k(p,h),b=(c.x-g.left)/Math.max(1,g.width)*2-1,x=(c.y-g.top)/Math.max(1,g.height)*2-1,w=Math.hypot(b,x),E=Math.max(1,w);s.style.left=`${50+32*b/E}%`,s.style.top=`${50+32*x/E}%`;let v=Math.min(1,Math.max(0,(w-0.08)/0.78));e.keys.helm=v>0?{x:b/w*v,y:x/w*v,power:v}:{x:0,y:0,power:0}};if(o)if(o.addEventListener("touchstart",(p)=>p.preventDefault(),{passive:!1}),window.PointerEvent){o.onpointerdown=(h)=>{if(r!==null||!m())return;if(h.preventDefault(),r=h.pointerId,o.setPointerCapture)try{o.setPointerCapture(h.pointerId)}catch{}M(h.clientX,h.clientY)},o.onpointermove=(h)=>{if(h.pointerId===r)M(h.clientX,h.clientY)};let p=(h)=>{if(h.pointerId!==r)return;if(r=null,e.keys.helm)e.keys.helm={x:0,y:0,power:0};if(s)s.style.left="50%",s.style.top="50%"};o.onpointerup=p,o.onpointercancel=p}else{o.addEventListener("touchstart",(h)=>{if(!m()||!h.changedTouches.length)return;let g=h.changedTouches[0];r=g.identifier,M(g.clientX,g.clientY)},{passive:!1}),o.addEventListener("touchmove",(h)=>{for(let g=0;g<h.changedTouches.length;g++){let c=h.changedTouches[g];if(c.identifier===r)h.preventDefault(),M(c.clientX,c.clientY)}},{passive:!1});let p=(h)=>{for(let g=0;g<h.changedTouches.length;g++)if(h.changedTouches[g].identifier===r)l()};o.addEventListener("touchend",p),o.addEventListener("touchcancel",p)}if(a)a.onpointerdown=(p)=>{p.preventDefault(),e.keys.Boost=!0,a.setAttribute("aria-pressed","true")},a.onpointerup=a.onpointercancel=()=>{e.keys.Boost=!1,a.setAttribute("aria-pressed","false")};let d=t("t-scan");if(d)d.onclick=()=>{if(e.scanner.scanning)e.scanner.calibrate(e);else e.scanner.start(e)};let T=t("t-probe");if(T)T.onclick=()=>e.buoyMgr.deploy(e);let y=t("t-era");if(y)y.onclick=()=>{let p=e.renderer.worldToScreen(e.ship.x,e.ship.y);e.eraCtrl.toggle(e,p.x,p.y)};let u=t("log-toggle");if(u)u.onclick=()=>{if(document.body.getAttribute("data-logs")==="open")document.body.removeAttribute("data-logs"),u.setAttribute("aria-expanded","false");else document.body.setAttribute("data-logs","open"),u.setAttribute("aria-expanded","true")}}function re(e){let t=null,i=null;e.addEventListener("pointerdown",(n)=>{let o=n.target.closest("button");if(n.pointerType!=="touch")i=null;t=n.pointerType==="touch"&&n.isPrimary&&o&&!o.disabled?{button:o,id:n.pointerId,x:n.clientX,y:n.clientY}:null}),e.addEventListener("pointermove",(n)=>{if(t&&t.id===n.pointerId&&Math.hypot(n.clientX-t.x,n.clientY-t.y)>10)t=null}),e.addEventListener("pointercancel",()=>{t=null}),e.addEventListener("pointerup",(n)=>{let o=t;if(t=null,!o||o.id!==n.pointerId||o.button!==n.target.closest("button")||o.button.disabled)return;i={button:o.button,time:n.timeStamp},o.button.click()}),e.addEventListener("click",(n)=>{if(n.isTrusted&&n.detail>0&&i&&i.button===n.target.closest("button")&&n.timeStamp-i.time<650)n.preventDefault(),n.stopImmediatePropagation(),i=null},!0)}class L{constructor(){this.eraCtrl=new W,this.worldMap=new V,this.resources=new q,this.scanner=new G,this.buoyMgr=new F,this.audio=new U,this.hud=new Y,this.renderer=null,this.ship={x:300,y:240,vx:0,vy:0,angle:0.8,speedKnots:0,wake:[]},this.lunarDay=0,this.tide=_(this.lunarDay),this.engineMode=S.CRUISE,this.keys={},this.running=!0,this.frameCount=0,this.hudDirty=!0,this.repaint=!0,this.buoys=this.buoyMgr.buoys}log(e){this.hud.addLogEntry(e,Math.floor(this.resources.day)),this.hudDirty=!0}flashNotice(e){let t=document.getElementById("impact-notice");if(!t)return;t.textContent=e,t.hidden=!1,clearTimeout(this._noticeTimer),this._noticeTimer=setTimeout(()=>{t.hidden=!0},3200)}setTideDay(e){this.lunarDay=e,this.tide=_(this.lunarDay),this.hudDirty=!0,this.log(`【潮候演进】${this.tide.dayName}·${this.tide.tideTitle}。${this.tide.proverb}`)}}var f=null,le=16.666666666666668,R=null,B=0,de=0;function j(){if(!f.running||f.hud.cardOpen||f.hud.harborOpen||f.hud.mapOpen)return;if(f.frameCount++,ne(f),f.scanner.scanning)f.scanner.advance(f);if(f.buoyMgr.update(0.016666666666666666),f.eraCtrl.step(0.016666666666666666),f.frameCount%15===0)f.worldMap.recordPosition(f.ship,f.eraCtrl.current);let e=f.worldMap.getNode("tanmen");if(e&&Math.hypot(f.ship.x-e.x,f.ship.y-e.y)<e.radius*0.8){if(!f.hud.harborOpen&&f.frameCount>120&&Math.hypot(f.ship.vx,f.ship.vy)<0.6)f.flashNotice("已停靠潭门母港，可补给粮饷淡水与祭拜妈祖。")}}function N(e){if(document.hidden){R=null,B=0,requestAnimationFrame(N);return}if(R!==null)B+=Math.min(150,e-R);R=e;while(B>=le)j(),B-=le;if(f.hudDirty||f.frameCount-de>=6||f.scanner.scanning)f.hud.refresh(f),de=f.frameCount,f.hudDirty=!1;f.renderer.render(f),requestAnimationFrame(N)}function xe(e){window.addEventListener("keydown",(c)=>{if(e.keys[c.code]=!0,c.code==="KeyT"){let b=e.renderer.worldToScreen(e.ship.x,e.ship.y);e.eraCtrl.toggle(e,b.x,b.y)}if(c.code==="Space")if(c.preventDefault(),e.scanner.scanning)e.scanner.calibrate(e);else e.scanner.start(e);if(c.code==="KeyP")e.buoyMgr.deploy(e);if(c.code==="KeyM")if(e.hud.mapOpen)e.hud.closeMapDialog();else e.hud.openMapDialog(e);if(c.code==="Digit1")D(e,S.CRUISE);if(c.code==="Digit2")D(e,S.OVERDRIVE);if(c.code==="Digit3")D(e,S.SCIENCE)}),window.addEventListener("keyup",(c)=>{delete e.keys[c.code]});let t=document.getElementById("btn-era-toggle");if(t)t.onclick=()=>{let c=e.renderer.worldToScreen(e.ship.x,e.ship.y);e.eraCtrl.toggle(e,c.x,c.y)};let i=document.getElementById("btn-sound");if(i)i.onclick=()=>e.audio.toggle();let n=document.getElementById("btn-scan");if(n)n.onclick=()=>{if(e.scanner.scanning)e.scanner.calibrate(e);else e.scanner.start(e)};let o=document.getElementById("calibrate");if(o)o.onclick=()=>e.scanner.calibrate(e);let s=document.getElementById("btn-probe");if(s)s.onclick=()=>e.buoyMgr.deploy(e);let a=document.getElementById("btn-starmap");if(a)a.onclick=()=>e.hud.openMapDialog(e);let r=document.getElementById("btn-autopilot");if(r)r.onclick=()=>{let c=e.worldMap.nodes[e.hud.targetNodeIndex];if(c)e.ship.autopilotTarget=c,e.ship.angle=Math.atan2(c.y-e.ship.y,c.x-e.ship.x),e.log(`【顺风放舟】定准针路，自动扬帆驶往【${e.eraCtrl.isAncient?c.ancientName:c.modernName}】。`)};let l=document.getElementById("gameCanvas");if(l)l.addEventListener("pointerup",(c)=>{if(e.hud.cardOpen||e.hud.harborOpen||e.hud.mapOpen)return;let b=k(c.clientX,c.clientY),x=e.renderer.screenToWorld(b.x,b.y),w=-1,E=85;if(e.worldMap.nodes.forEach((v,I)=>{let C=Math.hypot(v.x-x.x,v.y-x.y);if(C<Math.max(E,v.radius+16))E=C,w=I}),w>=0){let v=e.worldMap.nodes[w];if(e.hud.targetNodeIndex=w,e.hudDirty=!0,v.id==="tanmen"&&Math.hypot(e.ship.x-v.x,e.ship.y-v.y)<150)e.hud.openHarborDialog(e);else e.log(`【罗经瞄准】已标定目标【${e.eraCtrl.isAncient?v.ancientName:v.modernName}】，点击“${e.eraCtrl.dict.autopilotBtn}”可自动巡航。`)}});let m=document.getElementById("map-fullscreen-canvas");if(m)m.addEventListener("pointerup",(c)=>{if(!e.hud.mapOpen||!e.hud._fullMapHits)return;let b=Z(m),x=k(c.clientX,c.clientY),w=(x.x-b.left)/Math.max(1,b.width)*m.width,E=(x.y-b.top)/Math.max(1,b.height)*m.height,v=null,I=36;for(let C of e.hud._fullMapHits){let J=Math.hypot(C.x-w,C.y-E);if(J<I)I=J,v=C}if(v)e.hud.targetNodeIndex=v.idx,e.ship.autopilotTarget=v.node,e.ship.angle=Math.atan2(v.node.y-e.ship.y,v.node.x-e.ship.x),e.log(`【更图选针】定航【${e.eraCtrl.isAncient?v.node.ancientName:v.node.modernName}】，合卷起航！`),e.hudDirty=!0,e.hud.closeMapDialog()});document.querySelectorAll("[data-target-step]").forEach((c)=>{c.onclick=()=>{let b=parseInt(c.getAttribute("data-target-step"),10)||1,x=e.worldMap.nodes.length;e.hud.targetNodeIndex=(e.hud.targetNodeIndex+b+x)%x,e.hudDirty=!0}}),document.querySelectorAll(".mode-switch button").forEach((c)=>{c.onclick=()=>{let b=c.getAttribute("data-reactor");D(e,b)}});let M=document.getElementById("tide-slider");if(M)M.oninput=()=>{e.setTideDay(parseInt(M.value,10))};let d=document.getElementById("card-close");if(d)d.onclick=()=>e.hud.closeDiscoveryCard();let T=document.getElementById("choice-a");if(T)T.onclick=()=>{e.resources.drainFuel(5),e.resources.addScore(120),e.log("【投铅采捕】探底采得砗磲贝雕与深海标本，入舱保存！绩点 +120"),e.hud.closeDiscoveryCard()};let y=document.getElementById("choice-b");if(y)y.onclick=()=>{e.resources.addScore(80),e.log("【更路考订】将此处水道浅深、翻白暗沙针位详录于卷！绩点 +80"),e.hud.closeDiscoveryCard()};let u=document.getElementById("harbor-close");if(u)u.onclick=()=>e.hud.closeHarborDialog();let p=document.getElementById("map-close");if(p)p.onclick=()=>e.hud.closeMapDialog();let h=document.getElementById("btn-bless-matsu");if(h)h.onclick=()=>{e.resources.refuel(40),e.log("【妈祖祈福】香案礼拜，心神宁定，粮饷补足！")};let g=document.getElementById("btn-repair-dock");if(g)g.onclick=()=>{e.resources.repairHull(30),e.log("【船坞修造】桐油蛎灰捻缝，水密性提升 30%！")};document.querySelectorAll("dialog").forEach(re)}function D(e,t){e.engineMode=t,document.querySelectorAll(".mode-switch button").forEach((n)=>{n.classList.toggle("active",n.getAttribute("data-reactor")===t)}),e.hudDirty=!0;let i=e.eraCtrl.isAncient?t==="overdrive"?"满升头帆双橹齐摇！":t==="science"?"慢橹细探水深！":"顺季风巡航放洋。":t==="overdrive"?"喷水推进满功率输出！":t==="science"?"低速多波束测绘！":"经济巡航混动巡检。";e.log(`【工况变换】${i}`)}async function we(){se();let e=document.getElementById("gameCanvas");f=new L,f.renderer=new K(e),f.scanner.initWaveformCanvas(document.getElementById("waveform")),xe(f),ae(f),f.log("【启航】潭门草塘祖港开船。罗经端平，二十四山单双针引路！"),f.log("更路簿有云：“自大潭过东海，用辰巽针行十更收七洲洋。”");let t=document.getElementById("startup");if(t)setTimeout(()=>{t.classList.add("hidden")},300);requestAnimationFrame(N),window.ZhenluXunzong={GameInstance:L,game:f,step:j,runMainLoop:N}}function ce(){we().catch((e)=>{console.error("初始化失败:",e);let t=document.getElementById("startup-message");if(t)t.textContent="航海系统载入异常，请刷新重试。";let i=document.getElementById("startup-retry");if(i)i.hidden=!1,i.onclick=()=>location.reload()})}if(document.readyState==="loading")window.addEventListener("DOMContentLoaded",ce);else ce();})();
+
+</script>
+</body>
+</html>
